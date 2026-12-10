@@ -1,6 +1,6 @@
 # SEO & Schema.org
 
-SEO voor Craft CMS 5: meta- en socialvelden met live preview, en straks ook schema.org, redirects, 404-log, sitemaps en robots.txt.
+SEO voor Craft CMS 5: meta- en socialvelden met live preview, schema.org, redirects, 404-log, sitemaps, robots.txt en een SEO-audit met crawler.
 
 ## Status
 
@@ -35,7 +35,24 @@ SEO voor Craft CMS 5: meta- en socialvelden met live preview, en straks ook sche
 - **SEO → Sitemap & robots.txt** (enkel admins): secties aan- en uitzetten, robots.txt bewerken, en zien wat zoekmachines nu krijgen.
 - Staat er een `robots.txt` of `sitemap.xml` als bestand in `web/`, dan toont de webserver dat bestand. Het CP waarschuwt daarvoor.
 
-**Volgende fase:** importtool vanuit SEO Fields, SEO-audit en extra's.
+**Fase 5 (klaar): import, audit en extra's**
+- **Import vanuit SEO Fields** (SEO → Importeren, of `php craft seo-schema/import/seo-fields`):
+  1. Zet de SEO Fields-velden om naar dit veld. De waarden blijven bewaard (titel, beschrijving, Facebook/X, noindex, canonical, "sitenaam verbergen").
+  2. Neemt de standaardwaarden, sitemap-instellingen, schema-koppelingen, eigen robots.txt, redirects en openstaande 404's over. Regex-redirects worden omgezet, dubbels overgeslagen. Absolute bestemmingen op de eigen domeinen (ook staging, als je dat aanvinkt) worden paden.
+  - Er wordt niets verwijderd: SEO Fields kan je daarna zelf verwijderen.
+- **SEO → SEO-audit**, in de stijl van Ahrefs:
+  - **Gezondheidsscore**: het aandeel pagina's zonder fouten.
+  - Aantal problemen per niveau (fouten, waarschuwingen, opmerkingen) en een lijst **Belangrijkste problemen** met het aantal pagina's en een knop **Bekijk**.
+  - Problemen die voor de hele site gelden (geen HTTPS, geen Organization-schema op de homepage, sitemap uit).
+  - Twee bronnen:
+    - **De SEO-velden** (altijd actueel): geen of te lange/korte titel of beschrijving, dubbels, standaardbeschrijving, geen deelafbeelding, onvolledige schema.org…
+    - **Een crawl** van de echte pagina's (knop **Nu crawlen**, loopt via de wachtrij met voortgangsbalk): kapotte links, links naar redirects, pagina's die doorverwijzen of een fout geven, `lang`-attribuut, title- en H1-tags, onvolledige Open Graph, X-card, ontbrekende canonical, afbeeldingen zonder alt, HTTP-inhoud op HTTPS, ongeldige JSON-LD, pagina's zonder inkomende interne links en indexeerbare pagina's die niet in de sitemap staan.
+  - Wekelijks crawlen via cron: `php craft seo-schema/audit/crawl` (of `--site=handle`).
+  - Grenzen: tot 500 pagina's per crawl en 300 extra gelinkte URL's. De server haalt de pagina's zelf op, dus een site achter een wachtwoord of firewall kan niet gecrawld worden.
+- **llms.txt**: een Markdown-overzicht van de site voor AI-assistenten, op basis van de secties in de sitemap (in te schakelen bij Sitemap & robots.txt).
+- **IndexNow**: meldt nieuwe en gewijzigde pagina's meteen aan Bing, Yandex en co. Enkel op productie; de sleutel en het sleutelbestand regelt de plugin.
+- **Siteverificatie** bij Standaardwaarden: Google, Bing, Pinterest en Facebook. Je mag de hele metatag plakken; ze komen enkel op de homepage.
+- In het SEO-veld: **Enkel deze titel tonen**, zonder het titelpatroon met sitenaam.
 
 ## Gebruik in templates
 
@@ -74,3 +91,8 @@ cd sandbox && ddev start
 - Testinhoud: `blog/`, `jobs/backend-developer` (JobPosting) en `recepten/chocomousse` (Recipe)
 - Na het toevoegen van een nieuw template: `ddev craft clear-caches/compiled-templates` als je oude output blijft zien (mutagen behoudt soms de oude bestandstijd)
 - De plugin is via een Composer path-repository gelinkt (`/var/www/plugin`), dus wijzigingen in `src/` zijn meteen zichtbaar.
+- SEO Fields staat ook in de testsite, om de import te testen.
+- Een crawl test je met `ddev craft seo-schema/audit/crawl`. De basis-URL van elke site moet een volledige URL zijn (bv. `$PRIMARY_SITE_URL/en`), anders weet de console niet waar de site staat.
+
+### Goed om te weten
+- `Plugins::savePluginSettings()` van Craft schrijft enkel de meegegeven instellingen naar project config. Daarom overschrijft `Plugin::afterSaveSettings()` dat en schrijft altijd alle instellingen weg, zodat een scherm dat maar een deel bewaart de rest niet wist.

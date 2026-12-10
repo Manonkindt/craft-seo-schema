@@ -64,4 +64,30 @@ class Tables
         $m->createIndex(null, NotFoundRecord::TABLE, ['lastHit'], false);
         $m->addForeignKey(null, NotFoundRecord::TABLE, ['siteId'], Table::SITES, ['id'], 'CASCADE', null);
     }
+
+    /**
+     * One row per site: the latest crawl, its progress and results (JSON).
+     */
+    public static function createCrawls(Migration $m): void
+    {
+        if ($m->db->tableExists('{{%seoschema_crawls}}')) {
+            return;
+        }
+        $m->createTable('{{%seoschema_crawls}}', [
+            'id' => $m->primaryKey(),
+            'siteId' => $m->integer()->notNull(),
+            'status' => $m->string(20)->notNull()->defaultValue('pending'),
+            'progress' => $m->integer()->notNull()->defaultValue(0),
+            'total' => $m->integer()->notNull()->defaultValue(0),
+            'results' => $m->longText(),
+            'error' => $m->text(),
+            'dateStarted' => $m->dateTime(),
+            'dateFinished' => $m->dateTime(),
+            'dateCreated' => $m->dateTime()->notNull(),
+            'dateUpdated' => $m->dateTime()->notNull(),
+            'uid' => $m->uid(),
+        ]);
+        $m->createIndex(null, '{{%seoschema_crawls}}', ['siteId'], true);
+        $m->addForeignKey(null, '{{%seoschema_crawls}}', ['siteId'], \craft\db\Table::SITES, ['id'], 'CASCADE', null);
+    }
 }

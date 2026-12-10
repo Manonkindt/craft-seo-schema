@@ -311,6 +311,65 @@ class Sitemap extends Component
         \yii\caching\TagDependency::invalidate(Craft::$app->getCache(), 'seo-schema:sitemap');
     }
 
+    // llms.txt
+    // -------------------------------------------------------------------------
+
+    /** Pages per section in llms.txt: it's a summary, not a full index. */
+    public const LLMS_PER_SECTION = 100;
+
+    public function renderLlms(Site $site): string
+    {
+        return $this->cached("llms:{$site->id}", function() use ($site) {
+            $plugin = Plugin::getInstance();
+            $settings = $plugin->getSettings();
+            $defaults = $plugin->defaults->getForSite($site->id);
+            $meta = $plugin->meta;
+
+            $out = '# ' . $this->md($defaults->getSiteName()) . "\n\n";
+            if ($defaults->description) {
+                $out .= '> ' . $this->md(preg_replace('/\s+/', ' ', $defaults->description)) . "\n\n";
+            }
+            if (trim((string)$settings->llmsIntro) !== '') {
+                $out .= trim(str_replace("\r", '', $settings->llmsIntro)) . "\n\n";
+            }
+
+            foreach ($this->getSources($site->id) as $source) {
+                if (!$source['included']) {
+                    continue;
+                }
+                $lines = [];
+                foreach ($this->query($source, $site)->limit(self::LLMS_PER_SECTION)->all() as $element) {
+                    $url = $element->getUrl();
+                    $data = $meta->getData($element);
+                    if (!$url || $data->noindex || ($data->canonical && rtrim($data->canonical, '/') !== rtrim($url, '/'))) {
+                        continue;
+                    }
+                    $line = '- [' . $this->md($data->getTitle()) . '](' . $url . ')';
+                    $description = trim(preg_replace('/\s+/', ' ', (string)$data->getDescription()));
+                    if ($description !== '' && $description !== trim((string)$defaults->description)) {
+                        $line .= ': ' . $this->md($description);
+                    }
+                    $lines[] = $line;
+                }
+                if ($lines) {
+                    $out .= '## ' . $this->md($source['name']) . "\n\n" . implode("\n", $lines) . "\n\n";
+                }
+            }
+
+            if ($settings->sitemapEnabled) {
+                $out .= "## Optional\n\n- [XML sitemap](" . $this->getIndexUrl($site) . "): every page of this site\n";
+            }
+
+            return rtrim($out) . "\n";
+        });
+    }
+
+    /** Keeps Markdown link syntax intact. */
+    private function md(string $text): string
+    {
+        return str_replace(['[', ']', "\n"], ['(', ')', ' '], trim($text));
+    }
+
     // robots.txt
     // -------------------------------------------------------------------------
 

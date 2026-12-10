@@ -28,3 +28,6 @@
 {% endif %}
 {% if meta.jsonLd %}<script type="application/ld+json">{{ meta.jsonLd|raw }}</script>
 {% endif %}
+{% for name, code in meta.verification ?? [] %}
+<meta name="{{ name }}" content="{{ code }}">
+{% endfor %}

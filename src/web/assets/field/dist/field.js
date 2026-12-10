@@ -51,6 +51,7 @@
       this.root.querySelectorAll('[data-seos-input]').forEach((el) => {
         this.inputs[el.dataset.seosInput] = el;
         el.addEventListener('input', () => this.update());
+        el.addEventListener('change', () => this.update());
       });
 
       this.setupTabs();
@@ -64,6 +65,7 @@
 
     val(key) {
       const el = this.inputs[key];
+      if (el && el.type === 'checkbox') return el.checked ? '1' : '';
       return el ? el.value.trim() : '';
     }
 
@@ -251,6 +253,8 @@
       let fullTitle;
       if (!metaTitle && c.isHomepage && c.homepageTitle) {
         fullTitle = c.homepageTitle;
+      } else if (metaTitle && this.val('titleOnly')) {
+        fullTitle = metaTitle;
       } else if (!title) {
         fullTitle = c.siteName;
       } else {

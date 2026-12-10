@@ -81,3 +81,5 @@
   background: #1f2937; color: #e5e7eb; font: 12px/1.5 SFMono-Regular, Menlo, Consolas, monospace; white-space: pre;
 }
 .seos-json:empty::before { content: "—"; color: #9ca3af; }
+
+.seos-titleonly { margin: -4px 0 16px; }

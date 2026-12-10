@@ -47,6 +47,7 @@ class Defaults extends Component
         $saved = $record->save();
 
         unset($this->cache[$defaults->siteId]);
+        \manonkindt\seoschema\Plugin::getInstance()->audit->invalidate();
 
         return $saved;
     }

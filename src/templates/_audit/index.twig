@@ -1,0 +1,225 @@
+{% extends '_layouts/cp' %}
+
+{% set title = 'SEO audit'|t('seo-schema') %}
+{% set selectedSubnavItem = 'audit' %}
+{% set running = crawl and crawl.status in ['queued', 'running'] %}
+{% set listView = filter or showAll %}
+
+{% block actionButton %}
+    <div class="flex">
+        {% if sites|length > 1 %}
+            <div class="select">
+                <select onchange="window.location = this.value" aria-label="{{ 'Site'|t('app') }}">
+                    {% for s in sites %}
+                        <option value="{{ cpUrl('seo-schema/audit', {site: s.handle}) }}"{% if s.id == site.id %} selected{% endif %}>{{ s.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endif %}
+        <form method="post" accept-charset="UTF-8">
+            {{ csrfInput() }}
+            {{ actionInput('seo-schema/audit/crawl') }}
+            {{ hiddenInput('siteId', site.id) }}
+            <button type="submit" class="btn submit"{% if running %} disabled{% endif %}>{{ running ? 'Crawling…'|t('seo-schema') : 'Crawl now'|t('seo-schema') }}</button>
+        </form>
+    </div>
+{% endblock %}
+
+{% block content %}
+    {# Crawl status #}
+    <div class="seos-crawl" id="seos-crawl" data-site-id="{{ site.id }}" data-running="{{ running ? 1 : 0 }}">
+        {% if running %}
+            <div class="seos-crawl__bar"><div class="seos-crawl__fill" style="width: {{ crawl.total ? (crawl.progress / crawl.total * 100)|round : 3 }}%"></div></div>
+            <span data-seos-crawl-text>{{ crawl.status == 'queued' ? 'Waiting for the queue…'|t('seo-schema') : '{done} of {total} pages crawled'|t('seo-schema', {done: crawl.progress, total: crawl.total}) }}</span>
+        {% elseif crawl and crawl.status == 'failed' %}
+            <span class="error">{{ 'The last crawl failed: {error}'|t('seo-schema', {error: crawl.error}) }}</span>
+        {% elseif result.crawled %}
+            <span class="light">{{ 'Last crawl: {date}, {n} pages and their links.'|t('seo-schema', {date: result.crawled|timestamp('short'), n: result.crawledPages}) }}</span>
+        {% else %}
+            <span class="light">{{ 'Only the SEO fields have been checked so far. Crawl the site to also check the HTML, headings and links.'|t('seo-schema') }}</span>
+        {% endif %}
+    </div>
+
+    {% if listView %}
+        <p><a href="{{ cpUrl('seo-schema/audit', {site: site.handle}) }}">← {{ 'Overview'|t('seo-schema') }}</a></p>
+    {% else %}
+        <div class="seos-audit-cards">
+            <div class="seos-card">
+                <h2>{{ 'Health score'|t('seo-schema') }}</h2>
+                <div class="seos-health seos-health--{{ result.score >= 90 ? 'good' : (result.score >= 60 ? 'ok' : 'bad') }}">{{ result.score }}</div>
+                <p class="light">{{ 'The share of pages on your site without errors. {n} pages checked.'|t('seo-schema', {n: result.checked|number}) }}</p>
+            </div>
+            <div class="seos-card">
+                <h2>{{ 'Issues'|t('seo-schema') }}</h2>
+                <ul class="seos-levels">
+                    {% for level, label in {error: 'Errors'|t('seo-schema'), warning: 'Warnings'|t('seo-schema'), notice: 'Notices'|t('seo-schema')} %}
+                        <li><span class="seos-icon seos-icon--{{ level }}" aria-hidden="true">{{ level == 'notice' ? 'i' : '!' }}</span> {{ label }} <strong>{{ result.issueTypeCounts[level] }}</strong></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        {% if result.siteIssues|length %}
+            <div class="seos-card seos-card--wide">
+                <h2>{{ 'For the whole site'|t('seo-schema') }}</h2>
+                <table class="seos-top">
+                    {% for issue in result.siteIssues %}
+                        <tr>
+                            <td class="thin"><span class="seos-icon seos-icon--{{ issue.severity }}" aria-hidden="true">{{ issue.severity == 'notice' ? 'i' : '!' }}</span></td>
+                            <td>{{ issue.label }}</td>
+                            <td class="thin">
+                                {% if issue.type == 'organizationMissing' %}<a class="btn small" href="{{ cpUrl('seo-schema/defaults') }}">{{ 'Fix'|t('seo-schema') }}</a>
+                                {% elseif issue.type == 'sitemapOff' %}<a class="btn small" href="{{ cpUrl('seo-schema/sitemap') }}">{{ 'Fix'|t('seo-schema') }}</a>{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </table>
+            </div>
+        {% endif %}
+
+        <div class="seos-card seos-card--wide">
+            <h2>{{ 'Top issues'|t('seo-schema') }}</h2>
+            {% if result.top|length %}
+                <table class="seos-top">
+                    {% for row in result.top %}
+                        <tr>
+                            <td class="thin"><span class="seos-icon seos-icon--{{ row.severity }}" aria-hidden="true">{{ row.severity in ['notice', 'info'] ? 'i' : '!' }}</span></td>
+                            <td>{{ row.label }}</td>
+                            <td class="thin seos-top__count">{{ row.count|number }}</td>
+                            <td class="thin"><a class="btn small" href="{{ cpUrl('seo-schema/audit', {site: site.handle, issue: row.type}) }}">{{ 'View'|t('seo-schema') }}</a></td>
+                        </tr>
+                    {% endfor %}
+                </table>
+                <p class="seos-top__all"><a class="btn" href="{{ cpUrl('seo-schema/audit', {site: site.handle, all: 1}) }}">{{ 'View all pages'|t('seo-schema') }}</a></p>
+            {% else %}
+                <p>{{ 'No issues found. 🎉'|t('seo-schema') }}</p>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% if listView %}
+        {% if filter %}
+            <h2>{{ types[filter][1] }} <span class="light">({{ total }})</span></h2>
+        {% else %}
+            <h2>{{ 'All pages'|t('seo-schema') }} <span class="light">({{ total }})</span></h2>
+        {% endif %}
+
+        {% if pages|length %}
+            <table class="data fullwidth seos-audit-table">
+                <thead>
+                    <tr>
+                        <th>{{ 'Page'|t('seo-schema') }}</th>
+                        <th>{{ 'What Google shows'|t('seo-schema') }}</th>
+                        <th>{{ 'To check'|t('seo-schema') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for page in pages %}
+                        <tr>
+                            <th class="seos-audit-page">
+                                <span class="status {{ page.worst == 'error' ? 'red' : (page.worst == 'warning' ? 'orange' : 'green') }}"></span>
+                                {% if page.cpEditUrl %}<a href="{{ page.cpEditUrl }}">{{ page.title }}</a>{% else %}{{ page.title }}{% endif %}
+                                <div class="smalltext light">{{ page.source }} · <a href="{{ page.url }}" target="_blank" rel="noopener" class="light">{{ page.url|replace('/^https?:\\/\\/[^\\/]+/', '') ?: '/' }}</a></div>
+                            </th>
+                            <td class="seos-audit-serp">
+                                <div class="seos-audit-serp__title">{{ page.seoTitle }}</div>
+                                <div class="seos-audit-serp__desc">{{ page.description ?: '—' }}</div>
+                            </td>
+                            <td>
+                                {% for type, detail in page.issues %}
+                                    <div class="seos-issue seos-issue--{{ types[type][0] }}{{ type == filter ? ' is-current' }}">
+                                        <span class="seos-issue__label">{{ types[type][1] }}</span>
+                                        {% if detail %}<span class="seos-issue__detail">{{ detail }}</span>{% endif %}
+                                    </div>
+                                {% else %}
+                                    <span class="seos-issue seos-issue--ok">✓ {{ 'All good'|t('seo-schema') }}</span>
+                                {% endfor %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if total > pages|length %}
+                <p class="light">{{ 'Showing {n} of {total} pages. Filter by issue to see the rest.'|t('seo-schema', {n: pages|length, total: total}) }}</p>
+            {% endif %}
+        {% else %}
+            <div class="zilch"><p>{{ 'Nothing to improve here. 🎉'|t('seo-schema') }}</p></div>
+        {% endif %}
+    {% endif %}
+
+    {% if result.limited %}
+        <p class="warning">{{ 'Only the first {n} pages were checked.'|t('seo-schema', {n: result.checked|number}) }}</p>
+    {% endif %}
+
+    <p class="smalltext light seos-audit-footnote">
+        {{ 'The SEO fields are checked again when a page changes; the HTML and links when you crawl. Run “php craft seo-schema/audit/crawl” from cron to crawl every week.'|t('seo-schema') }}
+    </p>
+{% endblock %}
+
+{% js %}
+(function () {
+    var box = document.getElementById('seos-crawl');
+    if (!box || box.getAttribute('data-running') !== '1') return;
+    var siteId = box.getAttribute('data-site-id');
+    var poll = function () {
+        Craft.sendActionRequest('GET', 'seo-schema/audit/crawl-status', {params: {siteId: siteId}})
+            .then(function (r) {
+                var d = r.data;
+                if (d.status === 'done' || d.status === 'failed') { window.location.reload(); return; }
+                var fill = box.querySelector('.seos-crawl__fill');
+                var text = box.querySelector('[data-seos-crawl-text]');
+                if (d.total && fill) fill.style.width = Math.round(d.progress / d.total * 100) + '%';
+                if (d.total && text) text.textContent = Craft.t('seo-schema', '{done} of {total} pages crawled', {done: d.progress, total: d.total});
+                setTimeout(poll, 2000);
+            })
+            .catch(function () { setTimeout(poll, 5000); });
+    };
+    setTimeout(poll, 2000);
+})();
+{% endjs %}
+
+{% do view.registerTranslations('seo-schema', ['{done} of {total} pages crawled']) %}
+
+{% css %}
+    .seos-crawl { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; min-height: 20px; }
+    .seos-crawl__bar { width: 200px; height: 6px; border-radius: 3px; background: var(--gray-100, #eef0f3); overflow: hidden; }
+    .seos-crawl__fill { height: 100%; background: var(--link-color, #2563eb); transition: width .4s; }
+    .seos-audit-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+    @media (max-width: 900px) { .seos-audit-cards { grid-template-columns: 1fr; } }
+    .seos-card { background: #fff; border: 1px solid var(--hairline-color, #e3e5e8); border-radius: 8px; padding: 18px 22px; }
+    .seos-card--wide { margin-bottom: 20px; }
+    .seos-card h2 { margin: 0 0 10px; font-size: 15px; }
+    .seos-health { font-size: 44px; font-weight: 600; line-height: 1.1; margin-bottom: 10px; }
+    .seos-health--good { color: #0d7a3e; }
+    .seos-health--ok { color: #b45309; }
+    .seos-health--bad { color: #c0262d; }
+    .seos-levels { list-style: none; margin: 0; padding: 0; }
+    .seos-levels li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--hairline-color, #e3e5e8); }
+    .seos-levels li:last-child { border-bottom: 0; }
+    .seos-levels strong { margin-left: auto; font-size: 15px; }
+    .seos-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; flex: none; }
+    .seos-icon--error { background: #c0262d; }
+    .seos-icon--warning { background: #d97706; }
+    .seos-icon--notice { background: #2563eb; }
+    .seos-icon--info { background: #9ca3af; }
+    .seos-top { width: 100%; border-collapse: collapse; }
+    .seos-top td { padding: 9px 6px; border-bottom: 1px solid var(--hairline-color, #e3e5e8); vertical-align: middle; }
+    .seos-top tr:last-child td { border-bottom: 0; }
+    .seos-top__count { text-align: right; font-weight: 600; padding-right: 14px !important; }
+    .seos-top__all { margin: 14px 0 0; text-align: center; }
+    .seos-audit-table th.seos-audit-page { width: 26%; }
+    .seos-audit-serp { width: 38%; }
+    .seos-audit-serp__title { color: #1a0dab; font-size: 14px; }
+    .seos-audit-serp__desc { color: #4d5156; font-size: 12px; line-height: 1.45; margin-top: 2px; }
+    .seos-issue { display: block; font-size: 12px; margin-bottom: 4px; padding-left: 12px; position: relative; }
+    .seos-issue::before { content: ''; position: absolute; left: 0; top: 6px; width: 7px; height: 7px; border-radius: 50%; }
+    .seos-issue--error::before { background: #c0262d; }
+    .seos-issue--warning::before { background: #d97706; }
+    .seos-issue--notice::before { background: #2563eb; }
+    .seos-issue--info::before { background: #9ca3af; }
+    .seos-issue.is-current .seos-issue__label { text-decoration: underline; }
+    .seos-issue--ok { color: #0d7a3e; padding-left: 0; }
+    .seos-issue__label { font-weight: 600; }
+    .seos-issue__detail { color: var(--light-text-color, #606d7b); margin-left: 4px; word-break: break-word; }
+    .seos-audit-footnote { margin-top: 24px; }
+{% endcss %}

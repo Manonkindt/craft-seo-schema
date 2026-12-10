@@ -25,12 +25,14 @@ class Install extends Migration
 
         Tables::createRedirects($this);
         Tables::createNotFound($this);
+        Tables::createCrawls($this);
 
         return true;
     }
 
     public function safeDown(): bool
     {
+        $this->dropTableIfExists('{{%seoschema_crawls}}');
         $this->dropTableIfExists(\manonkindt\seoschema\records\NotFoundRecord::TABLE);
         $this->dropTableIfExists(\manonkindt\seoschema\records\RedirectRecord::TABLE);
         $this->dropTableIfExists(SiteDefaultsRecord::TABLE);

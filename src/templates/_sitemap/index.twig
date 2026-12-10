@@ -141,6 +141,44 @@
         <div class="instructions"><p><a href="{{ robotsUrl }}" target="_blank" rel="noopener" class="go">{{ robotsUrl }}</a></p></div>
         <pre class="seos-robots-preview">{{ robotsPreview }}</pre>
     </div>
+
+    <hr>
+    <h2>llms.txt</h2>
+    <p class="light readable">{{ 'A short Markdown overview of your site at /llms.txt, for AI assistants like ChatGPT and Claude: what the site is about and its most important pages. It uses the same sections as the sitemap and the SEO titles and descriptions.'|t('seo-schema') }}</p>
+
+    {{ forms.lightswitchField({
+        label: 'Serve llms.txt'|t('seo-schema'),
+        name: 'llmsEnabled',
+        on: settings.llmsEnabled,
+        disabled: readOnly,
+    }) }}
+
+    {{ forms.textareaField({
+        label: 'Extra introduction'|t('seo-schema'),
+        instructions: 'Shown under the site description. Markdown. For example what you do, for whom, and where.'|t('seo-schema'),
+        name: 'llmsIntro',
+        value: settings.llmsIntro,
+        rows: 4,
+        disabled: readOnly,
+    }) }}
+    {% if settings.llmsEnabled %}
+        <p><a href="{{ llmsUrl }}" target="_blank" rel="noopener" class="go">{{ llmsUrl }}</a></p>
+    {% endif %}
+
+    <hr>
+    <h2>IndexNow</h2>
+    <p class="light readable">{{ 'Lets Bing, Yandex, Seznam and Naver know right away when a page is published or changed, so they show the new version sooner. Google doesn’t use IndexNow; it reads your sitemap.'|t('seo-schema') }}</p>
+
+    {{ forms.lightswitchField({
+        label: 'Notify IndexNow when pages change'|t('seo-schema'),
+        instructions: 'Only on production. Happens in the background (queue).'|t('seo-schema'),
+        name: 'indexNowEnabled',
+        on: settings.indexNowEnabled,
+        disabled: readOnly,
+    }) }}
+    {% if settings.indexNowEnabled and indexNowKeyUrl %}
+        <p class="light">{{ 'Key file:'|t('seo-schema') }} <a href="{{ indexNowKeyUrl }}" target="_blank" rel="noopener" class="go"><code>{{ indexNowKeyUrl }}</code></a></p>
+    {% endif %}
 {% endblock %}
 
 {% css %}

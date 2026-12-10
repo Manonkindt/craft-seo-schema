@@ -5,6 +5,7 @@ namespace manonkindt\seoschema\controllers;
 use Craft;
 use craft\web\Controller;
 use manonkindt\seoschema\Plugin;
+use manonkindt\seoschema\services\IndexNow;
 use manonkindt\seoschema\services\Sitemap;
 use yii\web\Response;
 
@@ -42,6 +43,8 @@ class SitemapSettingsController extends Controller
             'readOnly' => !Craft::$app->getConfig()->getGeneral()->allowAdminChanges,
             'hasStaticRobots' => is_file(Craft::getAlias('@webroot/robots.txt')),
             'hasStaticSitemap' => is_file(Craft::getAlias('@webroot/sitemap.xml')),
+            'llmsUrl' => rtrim((string)$primary->getBaseUrl(), '/') . '/llms.txt',
+            'indexNowKeyUrl' => $settings->indexNowKey ? rtrim((string)$primary->getBaseUrl(), '/') . '/' . $settings->indexNowKey . '.txt' : null,
         ]);
     }
 
@@ -82,6 +85,10 @@ class SitemapSettingsController extends Controller
             'robotsEnabled' => (bool)$this->request->getBodyParam('robotsEnabled'),
             'robotsTxt' => $robots,
             'robotsTxtNonProduction' => $robotsNonProd,
+            'llmsEnabled' => (bool)$this->request->getBodyParam('llmsEnabled'),
+            'llmsIntro' => trim((string)$this->request->getBodyParam('llmsIntro')) ?: null,
+            'indexNowEnabled' => $indexNow = (bool)$this->request->getBodyParam('indexNowEnabled'),
+            'indexNowKey' => Plugin::getInstance()->getSettings()->indexNowKey ?: ($indexNow ? IndexNow::generateKey() : null),
         ]);
 
         return $ok

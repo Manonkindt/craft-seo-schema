@@ -123,7 +123,9 @@ class Redirect extends Model
             return;
         }
         $url = trim($this->destinationUrl);
-        if (!UrlHelper::isAbsoluteUrl($url) && !str_starts_with($url, '/')) {
+        // A pattern redirect may start with a group, e.g. "$1/new"
+        $startsWithGroup = $this->matchType !== self::MATCH_EXACT && preg_match('/^\$\d/', $url);
+        if (!UrlHelper::isAbsoluteUrl($url) && !str_starts_with($url, '/') && !$startsWithGroup) {
             $this->addError($attribute, Craft::t('seo-schema', 'Start with / for a page on this site, or use a full URL.'));
             return;
         }

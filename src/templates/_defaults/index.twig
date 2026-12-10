@@ -88,6 +88,25 @@
     }) }}
 
     <hr>
+    <h2>{{ 'Site verification'|t('seo-schema') }}</h2>
+    <p class="light">{{ 'Proves you own this site to search engines and social networks. Paste the code or the whole meta tag; it’s added to the homepage.'|t('seo-schema') }}</p>
+
+    {% for attr, label in {
+        verifyGoogle: 'Google Search Console',
+        verifyBing: 'Bing Webmaster Tools',
+        verifyPinterest: 'Pinterest',
+        verifyFacebook: 'Facebook (Meta Business)',
+    } %}
+        {{ forms.textField({
+            label: label,
+            name: attr,
+            value: attribute(defaults, attr),
+            code: true,
+            errors: defaults.getErrors(attr),
+        }) }}
+    {% endfor %}
+
+    <hr>
     <h2>{{ 'Organization (schema.org)'|t('seo-schema') }}</h2>
     <p class="light">{{ 'Tells search engines who is behind this site. Used on every page, and as publisher or employer in articles and job postings.'|t('seo-schema') }}</p>
 

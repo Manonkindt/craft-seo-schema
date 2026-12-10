@@ -58,6 +58,9 @@ class DefaultsController extends Controller
             'imageId' => $imageId ? (int)$imageId : null,
             'twitterHandle' => $request->getBodyParam('twitterHandle') ?: null,
         ]);
+        foreach (array_keys(SiteDefaults::VERIFICATION) as $attr) {
+            $defaults->$attr = SiteDefaults::verificationCode($request->getBodyParam($attr));
+        }
         foreach (SiteDefaults::ORG_FIELDS as $attr) {
             $value = $request->getBodyParam($attr);
             if (is_array($value)) {

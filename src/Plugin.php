@@ -28,10 +28,16 @@ use manonkindt\seoschema\services\Defaults;
 use manonkindt\seoschema\services\Meta;
 use manonkindt\seoschema\services\Schema;
 use manonkindt\seoschema\services\Redirects;
+use manonkindt\seoschema\services\Audit;
+use manonkindt\seoschema\services\Crawler;
+use manonkindt\seoschema\services\IndexNow;
+use manonkindt\seoschema\services\SeoFieldsImport;
 use manonkindt\seoschema\services\Sitemap;
 use craft\events\ElementEvent;
 use craft\events\ExceptionEvent;
 use craft\services\Elements;
+use craft\services\ProjectConfig;
+use craft\helpers\ProjectConfig as ProjectConfigHelper;
 use craft\services\Gc;
 use craft\web\ErrorHandler;
 use manonkindt\seoschema\variables\SeoSchemaVariable;
@@ -43,6 +49,10 @@ use yii\base\Event;
  * @property-read Schema $schema
  * @property-read Redirects $redirects
  * @property-read Sitemap $sitemap
+ * @property-read SeoFieldsImport $seoFieldsImport
+ * @property-read Audit $audit
+ * @property-read IndexNow $indexNow
+ * @property-read Crawler $crawler
  * @method Settings getSettings()
  */
 class Plugin extends BasePlugin
@@ -52,8 +62,9 @@ class Plugin extends BasePlugin
     public const PERMISSION_DEFAULTS = 'seo-schema:defaults';
     public const PERMISSION_REDIRECTS = 'seo-schema:redirects';
     public const PERMISSION_NOT_FOUND = 'seo-schema:404s';
+    public const PERMISSION_AUDIT = 'seo-schema:audit';
 
-    public string $schemaVersion = '1.1.0';
+    public string $schemaVersion = '1.2.0';
     public bool $hasCpSettings = true;
     public bool $hasCpSection = true;
 
@@ -66,6 +77,10 @@ class Plugin extends BasePlugin
                 'schema' => Schema::class,
                 'redirects' => Redirects::class,
                 'sitemap' => Sitemap::class,
+                'seoFieldsImport' => SeoFieldsImport::class,
+                'audit' => Audit::class,
+                'indexNow' => IndexNow::class,
+                'crawler' => Crawler::class,
             ],
         ];
     }
@@ -73,8 +88,6 @@ class Plugin extends BasePlugin
     public function init(): void
     {
         parent::init();
-
-        $this->controllerNamespace = 'manonkindt\\seoschema\\controllers';
 
         Event::on(
             Fields::class,
@@ -110,6 +123,9 @@ class Plugin extends BasePlugin
                         self::PERMISSION_NOT_FOUND => [
                             'label' => Craft::t('seo-schema', 'View and manage 404s'),
                         ],
+                        self::PERMISSION_AUDIT => [
+                            'label' => Craft::t('seo-schema', 'View the SEO audit'),
+                        ],
                     ],
                 ];
             }
@@ -126,6 +142,8 @@ class Plugin extends BasePlugin
                 $event->rules['seo-schema/redirects/<redirectId:\\d+>'] = 'seo-schema/redirects/edit';
                 $event->rules['seo-schema/404s'] = 'seo-schema/not-found/index';
                 $event->rules['seo-schema/sitemap'] = 'seo-schema/sitemap-settings/index';
+                $event->rules['seo-schema/import'] = 'seo-schema/import/index';
+                $event->rules['seo-schema/audit'] = 'seo-schema/audit/index';
                 $event->rules['seo-schema/schema'] = 'seo-schema/schema/index';
                 $event->rules['seo-schema/schema/<entryTypeUid:[\\w\\-]+>'] = 'seo-schema/schema/edit';
             }
@@ -143,10 +161,19 @@ class Plugin extends BasePlugin
                 if ($settings->robotsEnabled) {
                     $event->rules['robots.txt'] = 'seo-schema/sitemap/robots';
                 }
+                if ($settings->llmsEnabled) {
+                    $event->rules['llms.txt'] = 'seo-schema/sitemap/llms';
+                }
+                if ($settings->indexNowEnabled && $settings->indexNowKey) {
+                    $event->rules[$settings->indexNowKey . '.txt'] = 'seo-schema/sitemap/index-now-key';
+                }
             }
         );
 
-        Event::on(self::class, self::EVENT_AFTER_SAVE_SETTINGS, fn() => $this->sitemap->invalidate());
+        Event::on(self::class, self::EVENT_AFTER_SAVE_SETTINGS, function() {
+            $this->sitemap->invalidate();
+            $this->audit->invalidate();
+        });
 
         $this->registerAutoInject();
         $this->registerRedirects();
@@ -170,6 +197,7 @@ class Plugin extends BasePlugin
         $after = fn(ElementEvent $event) => $this->redirects->afterElementSave($event->element);
         Event::on(Elements::class, Elements::EVENT_BEFORE_SAVE_ELEMENT, $before);
         Event::on(Elements::class, Elements::EVENT_AFTER_SAVE_ELEMENT, $after);
+        Event::on(Elements::class, Elements::EVENT_AFTER_SAVE_ELEMENT, fn(ElementEvent $event) => $this->indexNow->afterElementSave($event->element));
         Event::on(Elements::class, Elements::EVENT_BEFORE_UPDATE_SLUG_AND_URI, $before);
         Event::on(Elements::class, Elements::EVENT_AFTER_UPDATE_SLUG_AND_URI, $after);
 
@@ -180,6 +208,12 @@ class Plugin extends BasePlugin
     {
         $user = Craft::$app->getUser();
         $subnav = [];
+        if ($user->checkPermission(self::PERMISSION_AUDIT)) {
+            $subnav['audit'] = [
+                'label' => Craft::t('seo-schema', 'Audit'),
+                'url' => 'seo-schema/audit',
+            ];
+        }
         if ($user->checkPermission(self::PERMISSION_DEFAULTS)) {
             $subnav['defaults'] = [
                 'label' => Craft::t('seo-schema', 'Defaults'),
@@ -207,6 +241,12 @@ class Plugin extends BasePlugin
                 'label' => 'Schema.org',
                 'url' => 'seo-schema/schema',
             ];
+            if ($this->seoFieldsImport->isAvailable()) {
+                $subnav['import'] = [
+                    'label' => Craft::t('seo-schema', 'Import'),
+                    'url' => 'seo-schema/import',
+                ];
+            }
         }
         if (!$subnav) {
             return null;
@@ -223,6 +263,22 @@ class Plugin extends BasePlugin
     protected function createSettingsModel(): ?Model
     {
         return new Settings();
+    }
+
+    /**
+     * Craft only writes the settings that were passed to savePluginSettings()
+     * to project config, so saving one screen (schema, sitemap, the settings page)
+     * would drop all the others. Always store the complete set.
+     */
+    public function afterSaveSettings(): void
+    {
+        parent::afterSaveSettings();
+
+        Craft::$app->getProjectConfig()->set(
+            ProjectConfig::PATH_PLUGINS . '.' . $this->handle . '.settings',
+            ProjectConfigHelper::packAssociativeArrays($this->getSettings()->toArray()),
+            'Save SEO & Schema.org settings',
+        );
     }
 
     protected function settingsHtml(): ?string

@@ -154,6 +154,7 @@ class Meta extends Component
                 'card' => $image ? 'summary_large_image' : 'summary',
                 'site' => $defaults->getTwitterHandle(),
             ],
+            'verification' => $data->isHomepage() ? $defaults->getVerificationTags() : [],
         ];
 
         $schema = Plugin::getInstance()->schema;

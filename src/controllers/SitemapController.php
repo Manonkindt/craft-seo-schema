@@ -33,6 +33,30 @@ class SitemapController extends Controller
         return $this->xml($xml);
     }
 
+    public function actionLlms(): Response
+    {
+        $site = Craft::$app->getSites()->getCurrentSite();
+        return $this->text(Plugin::getInstance()->sitemap->renderLlms($site), 'text/markdown');
+    }
+
+    public function actionIndexNowKey(): Response
+    {
+        $key = (string)Plugin::getInstance()->getSettings()->indexNowKey;
+        if ($key === '') {
+            throw new NotFoundHttpException();
+        }
+        return $this->text($key);
+    }
+
+    private function text(string $body, string $type = 'text/plain'): Response
+    {
+        $response = $this->response;
+        $response->format = Response::FORMAT_RAW;
+        $response->getHeaders()->set('Content-Type', $type . '; charset=UTF-8');
+        $response->data = $body;
+        return $response;
+    }
+
     public function actionRobots(): Response
     {
         $site = Craft::$app->getSites()->getCurrentSite();

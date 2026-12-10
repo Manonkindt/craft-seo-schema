@@ -79,6 +79,20 @@ class Settings extends Model
     /** robots.txt on other environments (Twig). Empty = default (block everything). */
     public ?string $robotsTxtNonProduction = null;
 
+    // llms.txt & IndexNow
+
+    /** Serve /llms.txt: a short, readable overview of the site for AI assistants. */
+    public bool $llmsEnabled = false;
+
+    /** Extra text under the site description in llms.txt (Markdown). */
+    public ?string $llmsIntro = null;
+
+    /** Tell IndexNow (Bing, Yandex, Seznam…) about changed pages, on production only. */
+    public bool $indexNowEnabled = false;
+
+    /** IndexNow key, also served at /{key}.txt. Generated when IndexNow is turned on. */
+    public ?string $indexNowKey = null;
+
     public function getRobotsTxt(): string
     {
         return $this->robotsTxt ?: \manonkindt\seoschema\services\Sitemap::defaultRobots();
@@ -92,7 +106,9 @@ class Settings extends Model
     protected function defineRules(): array
     {
         return [
-            [['autoInject', 'noindexOnNonProduction', 'schemaEnabled', 'breadcrumbs', 'redirectsEnabled', 'logNotFound', 'redirectOnUriChange', 'redirectKeepQueryString', 'sitemapEnabled', 'sitemapImages', 'robotsEnabled'], 'boolean'],
+            [['autoInject', 'noindexOnNonProduction', 'schemaEnabled', 'breadcrumbs', 'redirectsEnabled', 'logNotFound', 'redirectOnUriChange', 'redirectKeepQueryString', 'sitemapEnabled', 'sitemapImages', 'robotsEnabled', 'llmsEnabled', 'indexNowEnabled'], 'boolean'],
+            [['llmsIntro'], 'string'],
+            [['indexNowKey'], 'match', 'pattern' => '/^[a-zA-Z0-9\\-]{8,128}$/'],
             [['sitemapPageSize'], 'integer', 'min' => 100, 'max' => 50000],
             [['robotsTxt', 'robotsTxtNonProduction'], 'string'],
             [['notFoundIgnore'], 'string'],

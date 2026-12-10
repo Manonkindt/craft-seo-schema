@@ -9,3 +9,8 @@
 - 404 log with hits, referrer, hide/delete and one-click redirects
 - XML sitemaps per site and section, with hreflang, optional images, noindex/canonical exclusion and caching
 - robots.txt per environment, editable with Twig
+- Import from SEO Fields: field values, defaults, sitemap settings, schema mappings, robots.txt, redirects (regex converted) and open 404s, from the CP or the console
+- SEO audit: health score, issues per level, top issues and filtered page lists, based on the SEO fields and a site crawl (broken links, redirects, lang, title/H1, Open Graph, X card, canonical, alt text, mixed content, JSON-LD, orphan pages, pages missing from the sitemap)
+- Crawls run in the queue with progress, or with `php craft seo-schema/audit/crawl` from cron
+- llms.txt, IndexNow on production, site verification meta tags
+- "Show this title only" option in the SEO field

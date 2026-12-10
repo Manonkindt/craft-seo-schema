@@ -1,0 +1,111 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = 'Import from SEO Fields'|t('seo-schema') %}
+{% set selectedSubnavItem = 'import' %}
+
+{% block content %}
+    {% if result %}
+        <div class="pane seos-import-result">
+            <h2>{{ 'Result'|t('seo-schema') }}</h2>
+            <ul>
+                {% if result.fields %}
+                    {% for handle in result.fields.converted %}
+                        <li>✓ {{ 'Field “{handle}” now uses SEO & Schema.org.'|t('seo-schema', {handle: handle}) }}</li>
+                    {% endfor %}
+                    {% for error in result.fields.errors %}<li class="error">✗ {{ error }}</li>{% endfor %}
+                {% endif %}
+                {% if result.data %}
+                    {% set d = result.data %}
+                    <li>✓ {{ 'Site defaults: {n}'|t('seo-schema', {n: d.defaults}) }}</li>
+                    <li>✓ {{ 'Redirects: {n} imported, {skipped} skipped'|t('seo-schema', {n: d.redirects, skipped: d.redirectsSkipped}) }}</li>
+                    <li>✓ {{ '404s: {n}'|t('seo-schema', {n: d.notFound}) }}</li>
+                    <li>✓ {{ 'Sections left out of the sitemap: {n}'|t('seo-schema', {n: d.sitemapExcluded}) }}</li>
+                    <li>✓ {{ 'Schema mappings: {n}'|t('seo-schema', {n: d.schemaMappings}) }}</li>
+                    {% if d.robots %}<li>! {{ 'Your robots.txt was imported. Check it, it may use other variables.'|t('seo-schema') }} <a href="{{ cpUrl('seo-schema/sitemap') }}">{{ 'Sitemap & robots.txt'|t('seo-schema') }}</a></li>{% endif %}
+                    {% for error in d.errors|slice(0, 20) %}<li class="error">✗ {{ error }}</li>{% endfor %}
+                    {% if d.errors|length > 20 %}<li class="light">{{ '…and {n} more.'|t('seo-schema', {n: d.errors|length - 20}) }}</li>{% endif %}
+                {% endif %}
+            </ul>
+        </div>
+    {% endif %}
+
+    {% if not available %}
+        <div class="zilch"><p>{{ 'No SEO Fields data found on this site.'|t('seo-schema') }}</p></div>
+    {% else %}
+        <p class="readable">{{ 'Moves everything from SEO Fields to SEO & Schema.org. Nothing is deleted: SEO Fields keeps working until you uninstall it, and you can run the import again.'|t('seo-schema') }}</p>
+
+        <form method="post" accept-charset="UTF-8">
+            {{ csrfInput() }}
+            {{ actionInput('seo-schema/import/run') }}
+
+            <div class="seos-import-steps">
+                <div class="pane">
+                    <h2>1. {{ 'Fields'|t('seo-schema') }}</h2>
+                    {% if summary.fields|length %}
+                        <p>{{ 'Switches these fields to the SEO & Schema.org field. Field layouts, handles and the content editors filled in stay the same.'|t('seo-schema') }}</p>
+                        <ul class="seos-list">
+                            {% for field in summary.fields %}<li><strong>{{ field.name }}</strong> <code>{{ field.handle }}</code></li>{% endfor %}
+                        </ul>
+                        {% if allowAdminChanges %}
+                            {{ forms.checkboxField({label: 'Switch the fields'|t('seo-schema'), name: 'fields', checked: true}) }}
+                            <p class="smalltext light">{{ 'This is project config: do it locally, then deploy.'|t('seo-schema') }}</p>
+                        {% else %}
+                            <p class="warning">{{ 'Admin changes are off here. Switch the fields locally and deploy project config.'|t('seo-schema') }}</p>
+                        {% endif %}
+                    {% else %}
+                        <p class="light">✓ {{ 'No SEO Fields fields left.'|t('seo-schema') }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="pane">
+                    <h2>2. {{ 'Data'|t('seo-schema') }}</h2>
+                    <ul class="seos-list">
+                        <li>{{ 'Site defaults for {n} sites (title, description, image, separator)'|t('seo-schema', {n: summary.sites}) }}</li>
+                        <li>{{ '{n} redirects, with their hit counts'|t('seo-schema', {n: summary.redirects|number}) }}</li>
+                        <li>{{ '{n} open 404s'|t('seo-schema', {n: summary.notFound|number}) }}</li>
+                        <li>{{ 'Which sections are in the sitemap, schema types per section and a custom robots.txt'|t('seo-schema') }}</li>
+                    </ul>
+                    {% if summary.hosts|length %}
+                        <div class="field">
+                            <div class="heading"><label>{{ 'Other domains of this site'|t('seo-schema') }}</label></div>
+                            <div class="instructions"><p>{{ 'Some redirects point to a full URL on another domain. Tick the ones that are this site (a staging or old domain): those become normal paths. The others stay full URLs.'|t('seo-schema') }}</p></div>
+                            {% for host, count in summary.hosts %}
+                                <div>
+                                    <input type="checkbox" class="checkbox" name="hosts[]" value="{{ host }}" id="seos-host-{{ loop.index }}">
+                                    <label for="seos-host-{{ loop.index }}"><code>{{ host }}</code> <span class="light">({{ '{n, plural, =1{1 redirect} other{# redirects}}'|t('seo-schema', {n: count}) }})</span></label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    {{ forms.checkboxField({label: 'Import the data'|t('seo-schema'), name: 'data', checked: true}) }}
+                    <p class="smalltext light">{{ 'This is database data: run it on every environment, or with “php craft seo-schema/import/seo-fields --only=data” after deploying.'|t('seo-schema') }}</p>
+                </div>
+            </div>
+
+            <div class="buttons">
+                <button type="submit" class="btn submit">{{ 'Import'|t('seo-schema') }}</button>
+            </div>
+        </form>
+
+        <div class="readable seos-import-next">
+            <h2>{{ 'Afterwards'|t('seo-schema') }}</h2>
+            <ol>
+                <li>{{ 'Remove the SEO Fields tags from your templates: {hook} and the {variable} variable. SEO & Schema.org adds its tags to {head} by itself.'|t('seo-schema', {hook: '<code>{% hook "seo-fields" %}</code>', variable: '<code>seoFields</code>', head: '<code>{{ head() }}</code>'})|raw }}</li>
+                <li>{{ 'Remove your own <title> tag from the layout.'|t('seo-schema')|e }}</li>
+                <li>{{ 'Check a few pages, the sitemap and robots.txt.'|t('seo-schema') }}</li>
+                <li>{% if seoFieldsInstalled %}{{ 'Uninstall SEO Fields under Settings → Plugins.'|t('seo-schema') }}{% else %}✓ {{ 'SEO Fields is no longer installed.'|t('seo-schema') }}{% endif %}</li>
+            </ol>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% css %}
+    .seos-import-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+    @media (max-width: 1000px) { .seos-import-steps { grid-template-columns: 1fr; } }
+    .seos-import-steps .pane, .seos-import-result { margin: 0 0 20px; }
+    .seos-list { list-style: disc; padding-left: 20px; margin-bottom: 14px; }
+    .seos-import-result ul { list-style: none; padding: 0; }
+    .seos-import-next { margin-top: 32px; }
+    .seos-import-next ol { list-style: decimal; padding-left: 20px; }
+{% endcss %}

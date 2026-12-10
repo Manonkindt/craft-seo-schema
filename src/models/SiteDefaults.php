@@ -32,6 +32,50 @@ class SiteDefaults extends Model
     /** X (Twitter) handle, with or without @. */
     public ?string $twitterHandle = null;
 
+    // Site verification (meta tags on the homepage)
+
+    public ?string $verifyGoogle = null;
+    public ?string $verifyBing = null;
+    public ?string $verifyPinterest = null;
+    public ?string $verifyFacebook = null;
+
+    /** attribute => meta name */
+    public const VERIFICATION = [
+        'verifyGoogle' => 'google-site-verification',
+        'verifyBing' => 'msvalidate.01',
+        'verifyPinterest' => 'p:domain_verify',
+        'verifyFacebook' => 'facebook-domain-verification',
+    ];
+
+    /**
+     * Accepts the code, or the whole <meta> tag the service gives you.
+     */
+    public static function verificationCode(?string $value): ?string
+    {
+        $value = trim((string)$value);
+        if ($value === '') {
+            return null;
+        }
+        if (preg_match('/content\s*=\s*["\']([^"\']+)["\']/i', $value, $m)) {
+            $value = $m[1];
+        }
+        return trim($value) ?: null;
+    }
+
+    /**
+     * @return array<string, string> meta name => code
+     */
+    public function getVerificationTags(): array
+    {
+        $tags = [];
+        foreach (self::VERIFICATION as $attr => $name) {
+            if ($this->$attr) {
+                $tags[$name] = $this->$attr;
+            }
+        }
+        return $tags;
+    }
+
     // Organization (schema.org)
     public ?string $orgType = null;
     public ?string $orgName = null;
@@ -135,7 +179,8 @@ class SiteDefaults extends Model
             'description' => $this->description,
             'imageId' => $this->imageId,
             'twitterHandle' => $this->twitterHandle,
-        ] + array_combine(self::ORG_FIELDS, array_map(fn($f) => $this->$f, self::ORG_FIELDS));
+        ] + array_combine(array_keys(self::VERIFICATION), array_map(fn($f) => $this->$f, array_keys(self::VERIFICATION)))
+          + array_combine(self::ORG_FIELDS, array_map(fn($f) => $this->$f, self::ORG_FIELDS));
     }
 
     protected function defineRules(): array
@@ -145,6 +190,7 @@ class SiteDefaults extends Model
             [['titleTemplate'], 'required'],
             [['titleTemplate'], 'match', 'pattern' => '/\{title\}/', 'message' => Craft::t('seo-schema', 'The pattern must contain {title}.')],
             [['siteName', 'homepageTitle', 'twitterHandle'], 'string', 'max' => 255],
+            [array_keys(self::VERIFICATION), 'match', 'pattern' => '/^[\w\-.:=+\/]{1,200}$/', 'message' => Craft::t('seo-schema', 'Paste the code, or the whole meta tag.')],
             [['description'], 'string'],
             [['imageId', 'siteId'], 'integer'],
             [['orgType'], 'in', 'range' => array_keys(\manonkindt\seoschema\schema\Catalog::organizationTypes())],

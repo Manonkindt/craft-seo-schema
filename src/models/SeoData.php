@@ -24,6 +24,9 @@ class SeoData extends Model
     public const DESCRIPTION_LENGTH = 160;
 
     public ?string $metaTitle = null;
+
+    /** Use the meta title as is, without the title pattern (site name). */
+    public bool $titleOnly = false;
     public ?string $metaDescription = null;
     public ?string $ogTitle = null;
     public ?string $ogDescription = null;
@@ -40,12 +43,16 @@ class SeoData extends Model
 
     /** Keys that are stored in the database. */
     public const STORED = [
-        'metaTitle', 'metaDescription', 'ogTitle', 'ogDescription', 'ogImageId',
+        'metaTitle', 'titleOnly', 'metaDescription', 'ogTitle', 'ogDescription', 'ogImageId',
         'noindex', 'nofollow', 'canonical', 'schema',
     ];
 
     public static function fromArray(array $values): self
     {
+        if (self::isSeoFieldsValue($values)) {
+            $values = self::fromSeoFields($values);
+        }
+
         $data = new self();
         foreach (self::STORED as $key) {
             if (!array_key_exists($key, $values)) {
@@ -61,6 +68,7 @@ class SeoData extends Model
                     break;
                 case 'noindex':
                 case 'nofollow':
+                case 'titleOnly':
                     $data->$key = (bool)$value;
                     break;
                 case 'schema':
@@ -72,6 +80,46 @@ class SeoData extends Model
             }
         }
         return $data;
+    }
+
+    /**
+     * A value stored by the SEO Fields plugin (after switching the field type).
+     */
+    public static function isSeoFieldsValue(array $values): bool
+    {
+        return !array_key_exists('ogTitle', $values)
+            && (array_key_exists('allowIndexing', $values) || array_key_exists('facebookTitle', $values));
+    }
+
+    /**
+     * Maps a SEO Fields value onto ours. X/Twitter values are only used when
+     * the Facebook ones are empty, since we share one set of Open Graph values.
+     */
+    public static function fromSeoFields(array $values): array
+    {
+        $pick = static function(...$candidates) {
+            foreach ($candidates as $candidate) {
+                if (is_array($candidate)) {
+                    $candidate = reset($candidate);
+                }
+                if ($candidate !== null && $candidate !== '' && $candidate !== false) {
+                    return $candidate;
+                }
+            }
+            return null;
+        };
+
+        return [
+            'metaTitle' => $values['metaTitle'] ?? null,
+            'titleOnly' => !empty($values['hideSiteName']),
+            'metaDescription' => $values['metaDescription'] ?? null,
+            'ogTitle' => $pick($values['facebookTitle'] ?? null, $values['twitterTitle'] ?? null),
+            'ogDescription' => $pick($values['facebookDescription'] ?? null, $values['twitterDescription'] ?? null),
+            'ogImageId' => $pick($values['facebookImage'] ?? null, $values['twitterImage'] ?? null),
+            'noindex' => ($values['allowIndexing'] ?? 'yes') === 'no',
+            'nofollow' => false,
+            'canonical' => $values['canonical'] ?? null,
+        ];
     }
 
     /**
@@ -155,6 +203,9 @@ class SeoData extends Model
         $defaults = $this->getDefaults();
         if (!$this->metaTitle && $this->isHomepage() && $defaults->homepageTitle) {
             return $defaults->homepageTitle;
+        }
+        if ($this->metaTitle && $this->titleOnly) {
+            return $this->metaTitle;
         }
         return $defaults->formatTitle($this->getTitle());
     }

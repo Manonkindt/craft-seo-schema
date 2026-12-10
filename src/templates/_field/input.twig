@@ -34,6 +34,11 @@
                     inputAttributes: {data: {'seos-input': 'metaTitle'}},
                 }) }}
                 <div class="seos-meter" data-seos-meter="title" aria-live="polite"></div>
+                <div class="seos-titleonly">
+                    {{ hiddenInput(name ~ '[titleOnly]', '') }}
+                    <input type="checkbox" class="checkbox" id="{{ id }}-titleOnly" name="{{ name }}[titleOnly]" value="1" data-seos-input="titleOnly"{% if value.titleOnly %} checked{% endif %}>
+                    <label for="{{ id }}-titleOnly">{{ 'Use this title as is, without the site name'|t('seo-schema') }}</label>
+                </div>
 
                 {{ forms.textareaField({
                     label: 'Meta description'|t('seo-schema'),
