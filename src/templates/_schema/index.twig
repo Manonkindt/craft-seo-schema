@@ -1,0 +1,68 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = 'Schema.org' %}
+{% set selectedSubnavItem = 'schema' %}
+{% set fullPageForm = not readOnly %}
+
+{% block content %}
+    {% if readOnly %}
+        <div class="readable pane" style="margin-bottom: 24px;">
+            <p>{{ 'Admin changes are off on this environment. Change schema mappings locally and deploy them with project config.'|t('seo-schema') }}</p>
+        </div>
+    {% else %}
+        {{ actionInput('seo-schema/schema/save-settings') }}
+    {% endif %}
+
+    <p class="light">{{ 'Choose a schema.org type per entry type and link its properties to your fields. Editors can fill in or change the values per page in the SEO field.'|t('seo-schema') }}</p>
+
+    <table class="data fullwidth">
+        <thead>
+            <tr>
+                <th>{{ 'Section'|t('app') }}</th>
+                <th>{{ 'Entry type'|t('app') }}</th>
+                <th>{{ 'Schema type'|t('seo-schema') }}</th>
+                <th>{{ 'Linked properties'|t('seo-schema') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+                <tr>
+                    <td>{{ row.section.name|t('site') }}</td>
+                    <th>
+                        <a href="{{ cpUrl('seo-schema/schema/' ~ row.entryType.uid) }}">{{ row.entryType.name|t('site') }}</a>
+                    </th>
+                    <td>
+                        {% if row.type %}
+                            <span class="status-label green"><span class="status green"></span><span class="status-label-text">{{ row.typeLabel }}</span></span>
+                        {% else %}
+                            <span class="light">—</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ row.type ? row.count : '' }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4" class="light">{{ 'No sections yet.'|t('seo-schema') }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <hr>
+    <h2>{{ 'Every page'|t('seo-schema') }}</h2>
+    <p class="light">{{ 'Every page also gets WebSite and WebPage data, plus your organization from the SEO defaults.'|t('seo-schema') }}</p>
+
+    {{ forms.lightswitchField({
+        label: 'Output schema.org (JSON-LD)'|t('seo-schema'),
+        name: 'schemaEnabled',
+        on: settings.schemaEnabled,
+        disabled: readOnly,
+    }) }}
+
+    {{ forms.lightswitchField({
+        label: 'Add breadcrumbs'|t('seo-schema'),
+        instructions: 'Home › parent pages › this page. Google can show these instead of the URL.'|t('seo-schema'),
+        name: 'breadcrumbs',
+        on: settings.breadcrumbs,
+        disabled: readOnly,
+    }) }}
+{% endblock %}

@@ -1,0 +1,43 @@
+{
+    "name": "manonkindt/craft-seo-schema",
+    "description": "SEO for Craft CMS: meta and social fields with live previews, schema.org, redirects, 404 log, sitemaps and robots.txt.",
+    "type": "craft-plugin",
+    "keywords": ["craft", "cms", "craftcms", "craft-plugin", "seo", "meta", "open graph", "schema.org"],
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "Manon Kindt",
+            "homepage": "https://github.com/Manonkindt"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "craftcms/cms": "^5.6.0"
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "autoload": {
+        "psr-4": {
+            "manonkindt\\seoschema\\": "src/"
+        }
+    },
+    "config": {
+        "platform": {
+            "php": "8.2"
+        },
+        "allow-plugins": {
+            "yiisoft/yii2-composer": true,
+            "craftcms/plugin-installer": true
+        }
+    },
+    "extra": {
+        "name": "SEO & Schema.org",
+        "handle": "seo-schema",
+        "developer": "Manon Kindt",
+        "developerUrl": "https://github.com/Manonkindt",
+        "class": "manonkindt\\seoschema\\Plugin",
+        "schemaVersion": "1.1.0",
+        "hasCpSettings": true,
+        "hasCpSection": true
+    }
+}

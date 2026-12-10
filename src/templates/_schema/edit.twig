@@ -1,0 +1,107 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = entryType.name|t('site') %}
+{% set selectedSubnavItem = 'schema' %}
+{% set fullPageForm = not readOnly %}
+{% set crumbs = [{label: 'Schema.org', url: cpUrl('seo-schema/schema')}] %}
+
+{% block content %}
+    {% if not readOnly %}
+        {{ actionInput('seo-schema/schema/save') }}
+        {{ redirectInput('seo-schema/schema') }}
+        {{ hiddenInput('entryTypeUid', entryType.uid) }}
+    {% endif %}
+
+    {{ forms.selectField({
+        label: 'Schema type'|t('seo-schema'),
+        instructions: 'Changing the type reloads the page with suggested links.'|t('seo-schema'),
+        id: 'seos-type',
+        name: 'type',
+        options: typeOptions,
+        value: type,
+        disabled: readOnly,
+    }) }}
+
+    {% if typeDef %}
+        <p>
+            <a href="{{ typeDef.google }}" target="_blank" rel="noopener" class="go">{{ 'Google’s guidelines for this type'|t('seo-schema') }}</a>
+        </p>
+
+        <div class="seos-mapping-help readable">
+            <p>{{ 'Use Twig with the entry as object. A field handle on its own links the field directly, e.g. `{heroImage}` or `{postDate}`. More examples:'|t('seo-schema')|md(inlineOnly=true) }}</p>
+            <ul class="bullets">
+                <li><code>{title}</code> · <code>{postDate|date('c')}</code> · <code>{{ '{{ object.intro|striptags }}' }}</code></li>
+                <li><code>{seo.getDescription()}</code> · <code>{seo.getOgImage().url ?? ''}</code></li>
+                <li>{{ 'Fixed text works too, e.g. `EUR` or `FULL_TIME`.'|t('seo-schema')|md(inlineOnly=true) }}</li>
+            </ul>
+        </div>
+
+        <table class="data fullwidth seos-mapping">
+            <thead>
+                <tr>
+                    <th style="width: 32%">{{ 'Property'|t('seo-schema') }}</th>
+                    <th>{{ 'Value (Twig)'|t('seo-schema') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for path, prop in typeDef.properties %}
+                    <tr>
+                        <td>
+                            <strong>{{ prop.label }}</strong>
+                            {% if prop.required ?? false %}<span class="seos-badge seos-badge--required">{{ 'Required'|t('seo-schema') }}</span>
+                            {% elseif prop.recommended ?? false %}<span class="seos-badge">{{ 'Recommended'|t('seo-schema') }}</span>{% endif %}
+                            <div class="light smalltext"><code>{{ path }}</code></div>
+                            {% if prop.kind == 'enum' %}
+                                <div class="light smalltext">{{ 'Options:'|t('seo-schema') }} {{ prop.options|keys|map(o => o|split('/')|last)|join(', ') }}</div>
+                            {% elseif prop.kind == 'organization' %}
+                                <div class="light smalltext">{{ 'Empty = your organization from the SEO defaults'|t('seo-schema') }}</div>
+                            {% elseif prop.kind in ['list', 'steps'] %}
+                                <div class="light smalltext">{{ 'One per line, or a JSON array'|t('seo-schema') }}</div>
+                            {% elseif prop.kind == 'faq' %}
+                                <div class="light smalltext">{{ 'Blocks separated by an empty line (question, then answer), or a JSON array'|t('seo-schema') }}</div>
+                            {% elseif prop.kind == 'duration' %}
+                                <div class="light smalltext">{{ 'Minutes, e.g. 20'|t('seo-schema') }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {{ forms.text({
+                                name: 'values[' ~ path ~ ']',
+                                value: values[path] ?? '',
+                                placeholder: prop.default ?? '',
+                                class: 'code',
+                                disabled: readOnly,
+                            }) }}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if fields|length %}
+            <h3 style="margin-top: 24px">{{ 'Fields in this entry type'|t('seo-schema') }}</h3>
+            <p class="light">
+                {% for field in fields %}<code>{{ '{' ~ field.handle ~ '}' }}</code> <span class="smalltext">({{ field.name }}, {{ field.type }})</span>{% if not loop.last %} · {% endif %}{% endfor %}
+            </p>
+        {% endif %}
+    {% endif %}
+
+    {% css %}
+        .seos-mapping td { vertical-align: top; padding-top: 10px; padding-bottom: 10px; }
+        .seos-badge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 3px; font-size: 11px; background: var(--gray-100, #eef0f3); color: var(--gray-600, #596673); }
+        .seos-badge--required { background: #fde8e8; color: #b91c1c; }
+        .seos-mapping-help { margin-bottom: 16px; }
+    {% endcss %}
+
+    {% js %}
+        (function () {
+            var select = document.getElementById('seos-type');
+            if (!select) return;
+            select.addEventListener('change', function () {
+                var url = new URL(window.location.href);
+                url.searchParams.set('type', select.value);
+                window.location.href = url.toString();
+            });
+        })();
+    {% endjs %}
+{% endblock %}

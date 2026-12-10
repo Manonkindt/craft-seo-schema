@@ -1,0 +1,83 @@
+{% import '_includes/forms' as forms %}
+
+{{ forms.lightswitchField({
+    label: 'Add meta tags automatically'|t('seo-schema'),
+    instructions: 'Adds the tags to `{{ head() }}` on every page. Remove your own `<title>` tag from the layout. Turn off to place `{{ craft.seoSchema.render() }}` yourself.'|t('seo-schema'),
+    name: 'autoInject',
+    on: settings.autoInject,
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Block indexing outside production'|t('seo-schema'),
+    instructions: 'Sends `noindex, nofollow` on every environment that is not `production` (staging, dev…).'|t('seo-schema'),
+    name: 'noindexOnNonProduction',
+    on: settings.noindexOnNonProduction,
+}) }}
+
+<div class="flex">
+    {{ forms.textField({
+        label: 'Sharing image width'|t('seo-schema'),
+        name: 'ogImageWidth',
+        type: 'number',
+        size: 6,
+        value: settings.ogImageWidth,
+        errors: settings.getErrors('ogImageWidth'),
+    }) }}
+    {{ forms.textField({
+        label: 'Sharing image height'|t('seo-schema'),
+        name: 'ogImageHeight',
+        type: 'number',
+        size: 6,
+        value: settings.ogImageHeight,
+        errors: settings.getErrors('ogImageHeight'),
+    }) }}
+</div>
+
+<hr>
+<h2>{{ 'Redirects & 404s'|t('seo-schema') }}</h2>
+
+{{ forms.lightswitchField({
+    label: 'Use redirects'|t('seo-schema'),
+    instructions: 'Redirects only apply to URLs that would otherwise give a 404, so they never hide an existing page.'|t('seo-schema'),
+    name: 'redirectsEnabled',
+    on: settings.redirectsEnabled,
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Create a redirect when a URL changes'|t('seo-schema'),
+    instructions: 'When an entry’s slug or parent changes, the old URL redirects to the entry (301).'|t('seo-schema'),
+    name: 'redirectOnUriChange',
+    on: settings.redirectOnUriChange,
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Keep the query string'|t('seo-schema'),
+    instructions: 'Pass `?utm_source=…` and other parameters on to the new URL.'|t('seo-schema'),
+    name: 'redirectKeepQueryString',
+    on: settings.redirectKeepQueryString,
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Log 404s'|t('seo-schema'),
+    name: 'logNotFound',
+    on: settings.logNotFound,
+}) }}
+
+{{ forms.textareaField({
+    label: 'Never log these paths'|t('seo-schema'),
+    instructions: 'One per line, `*` as wildcard. Handy for bots looking for WordPress.'|t('seo-schema'),
+    name: 'notFoundIgnore',
+    value: settings.notFoundIgnore,
+    rows: 6,
+    class: 'code',
+}) }}
+
+{{ forms.textField({
+    label: 'Clean up 404s after (days)'|t('seo-schema'),
+    instructions: 'URLs without a hit for this many days are removed. 0 = keep everything.'|t('seo-schema'),
+    name: 'notFoundRetentionDays',
+    type: 'number',
+    size: 5,
+    value: settings.notFoundRetentionDays,
+    errors: settings.getErrors('notFoundRetentionDays'),
+}) }}

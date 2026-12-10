@@ -1,0 +1,41 @@
+{% import '_includes/forms' as forms %}
+
+{{ forms.textField({
+    label: 'Description fallback fields'|t('seo-schema'),
+    instructions: 'Handles of text fields (comma-separated) to take the meta description from when it’s left empty. The first one with content wins.'|t('seo-schema') ~ (textFields|length ? '<br>' ~ 'Available: {list}'|t('seo-schema', {list: '`' ~ textFields|join('`, `') ~ '`'}) : ''),
+    name: 'descriptionFallbackFields',
+    value: field.descriptionFallbackFields,
+    placeholder: 'intro, body',
+    code: true,
+    errors: field.getErrors('descriptionFallbackFields'),
+}) }}
+
+{{ forms.textField({
+    label: 'Image fallback fields'|t('seo-schema'),
+    instructions: 'Handles of asset fields (comma-separated) to take the sharing image from when none is chosen.'|t('seo-schema') ~ (assetFields|length ? '<br>' ~ 'Available: {list}'|t('seo-schema', {list: '`' ~ assetFields|join('`, `') ~ '`'}) : ''),
+    name: 'imageFallbackFields',
+    value: field.imageFallbackFields,
+    placeholder: 'heroImage',
+    code: true,
+    errors: field.getErrors('imageFallbackFields'),
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Show social media tab'|t('seo-schema'),
+    name: 'showSocial',
+    on: field.showSocial,
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Show advanced tab'|t('seo-schema'),
+    instructions: 'noindex, nofollow and canonical URL.'|t('seo-schema'),
+    name: 'showAdvanced',
+    on: field.showAdvanced,
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Show schema.org tab'|t('seo-schema'),
+    instructions: 'Only for entry types with a schema.org mapping (SEO → Schema.org).'|t('seo-schema'),
+    name: 'showSchema',
+    on: field.showSchema,
+}) }}

@@ -1,0 +1,12 @@
+{# Expects: page, pageCount, total, baseParams #}
+{% if pageCount > 1 %}
+    <div class="seos-pagination flex">
+        {% if page > 1 %}
+            <a class="btn small" href="{{ url(craft.app.request.pathInfo, baseParams|merge({page: page - 1})) }}">‹ {{ 'Previous'|t('app') }}</a>
+        {% endif %}
+        <span class="light">{{ 'Page {page} of {count}'|t('seo-schema', {page: page, count: pageCount}) }}</span>
+        {% if page < pageCount %}
+            <a class="btn small" href="{{ url(craft.app.request.pathInfo, baseParams|merge({page: page + 1})) }}">{{ 'Next'|t('app') }} ›</a>
+        {% endif %}
+    </div>
+{% endif %}

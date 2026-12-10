@@ -1,0 +1,172 @@
+{% import '_includes/forms' as forms %}
+
+<div id="{{ id }}" class="seos">
+    <div class="seos-tabs" role="tablist">
+        <button type="button" class="seos-tab is-active" role="tab" aria-selected="true" data-seos-tab="search">{{ 'Search engines'|t('seo-schema') }}</button>
+        {% if field.showSocial %}
+            <button type="button" class="seos-tab" role="tab" aria-selected="false" data-seos-tab="social">{{ 'Social media'|t('seo-schema') }}</button>
+        {% endif %}
+        {% if schemaTab %}
+            <button type="button" class="seos-tab" role="tab" aria-selected="false" data-seos-tab="schema">
+                {{ schemaTab.typeDef.label }}
+                <span class="seos-dot seos-dot--error{{ schemaTab.missing|length and not schemaTab.disabled ? '' : ' hidden' }}" data-seos-schema-dot title="{{ 'Required information is missing'|t('seo-schema') }}"></span>
+            </button>
+        {% endif %}
+        {% if field.showAdvanced %}
+            <button type="button" class="seos-tab" role="tab" aria-selected="false" data-seos-tab="advanced">
+                {{ 'Advanced'|t('seo-schema') }}
+                <span class="seos-dot{{ value.noindex or value.nofollow or value.canonical ? '' : ' hidden' }}" data-seos-advanced-dot title="{{ 'Changed'|t('seo-schema') }}"></span>
+            </button>
+        {% endif %}
+    </div>
+
+    {# Search engines #}
+    <div class="seos-panel" data-seos-panel="search">
+        <div class="seos-grid">
+            <div class="seos-inputs">
+                {{ forms.textField({
+                    label: 'Meta title'|t('seo-schema'),
+                    instructions: 'Leave empty to use the page title. “{template}” is added automatically.'|t('seo-schema', {template: defaults.titleTemplate|replace({'{title}': '…'})|replace({'{siteName}': defaults.getSiteName()})}),
+                    id: id ~ '-metaTitle',
+                    name: name ~ '[metaTitle]',
+                    value: value.metaTitle,
+                    placeholder: preview.elementTitle,
+                    inputAttributes: {data: {'seos-input': 'metaTitle'}},
+                }) }}
+                <div class="seos-meter" data-seos-meter="title" aria-live="polite"></div>
+
+                {{ forms.textareaField({
+                    label: 'Meta description'|t('seo-schema'),
+                    instructions: 'Ideally 120 to 160 characters. Leave empty to use the fallback.'|t('seo-schema'),
+                    id: id ~ '-metaDescription',
+                    name: name ~ '[metaDescription]',
+                    value: value.metaDescription,
+                    placeholder: preview.fallbackDescription,
+                    rows: 3,
+                    inputAttributes: {data: {'seos-input': 'metaDescription'}},
+                }) }}
+                <div class="seos-meter" data-seos-meter="description" aria-live="polite"></div>
+            </div>
+
+            <div class="seos-previews">
+                <div class="seos-preview-label">{{ 'Preview in Google'|t('seo-schema') }}</div>
+                <div class="seos-google">
+                    <div class="seos-google__site">
+                        <span class="seos-google__favicon" aria-hidden="true" data-seos-out="initial"></span>
+                        <div>
+                            <div class="seos-google__name" data-seos-out="siteName"></div>
+                            <div class="seos-google__url" data-seos-out="breadcrumb"></div>
+                        </div>
+                    </div>
+                    <div class="seos-google__title" data-seos-out="fullTitle"></div>
+                    <div class="seos-google__desc" data-seos-out="description"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Social media #}
+    {% if field.showSocial %}
+        <div class="seos-panel hidden" data-seos-panel="social">
+            <div class="seos-grid">
+                <div class="seos-inputs">
+                    {{ forms.textField({
+                        label: 'Social title'|t('seo-schema'),
+                        instructions: 'Leave empty to use the meta title.'|t('seo-schema'),
+                        id: id ~ '-ogTitle',
+                        name: name ~ '[ogTitle]',
+                        value: value.ogTitle,
+                        inputAttributes: {data: {'seos-input': 'ogTitle'}},
+                    }) }}
+
+                    {{ forms.textareaField({
+                        label: 'Social description'|t('seo-schema'),
+                        instructions: 'Leave empty to use the meta description.'|t('seo-schema'),
+                        id: id ~ '-ogDescription',
+                        name: name ~ '[ogDescription]',
+                        value: value.ogDescription,
+                        rows: 2,
+                        inputAttributes: {data: {'seos-input': 'ogDescription'}},
+                    }) }}
+
+                    <div data-seos-image-select>
+                        {{ forms.elementSelectField({
+                            label: 'Social image'|t('seo-schema'),
+                            instructions: fallbackImage
+                                ? 'Leave empty to use {name}.'|t('seo-schema', {name: fallbackImage.title})
+                                : 'Ideally {w}×{h} pixels.'|t('seo-schema', {w: 1200, h: 630}),
+                            id: id ~ '-ogImageId',
+                            name: name ~ '[ogImageId]',
+                            elementType: 'craft\\elements\\Asset',
+                            elements: ogImage ? [ogImage] : [],
+                            single: true,
+                            criteria: {kind: ['image']},
+                            selectionLabel: 'Choose an image'|t('seo-schema'),
+                            referenceElement: element,
+                        }) }}
+                    </div>
+                </div>
+
+                <div class="seos-previews">
+                    <div class="seos-preview-switch btngroup small" role="group">
+                        <button type="button" class="btn small active" data-seos-network="facebook">Facebook · LinkedIn</button>
+                        <button type="button" class="btn small" data-seos-network="x">X</button>
+                    </div>
+
+                    <div class="seos-fb" data-seos-card="facebook">
+                        <div class="seos-card-image" data-seos-out="image"></div>
+                        <div class="seos-fb__body">
+                            <div class="seos-fb__domain" data-seos-out="domain"></div>
+                            <div class="seos-fb__title" data-seos-out="ogTitle"></div>
+                            <div class="seos-fb__desc" data-seos-out="ogDescription"></div>
+                        </div>
+                    </div>
+
+                    <div class="seos-x hidden" data-seos-card="x">
+                        <div class="seos-x__frame">
+                            <div class="seos-card-image" data-seos-out="image"></div>
+                            <div class="seos-x__title" data-seos-out="ogTitle"></div>
+                        </div>
+                        <div class="seos-x__from" data-seos-out="from"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    {# Schema.org #}
+    {% if schemaTab %}
+        {% include 'seo-schema/_field/schema.twig' %}
+    {% endif %}
+
+    {# Advanced #}
+    {% if field.showAdvanced %}
+        <div class="seos-panel hidden" data-seos-panel="advanced">
+            {{ forms.lightswitchField({
+                label: 'Hide from search engines (noindex)'|t('seo-schema'),
+                instructions: 'Search engines won’t show this page in their results.'|t('seo-schema'),
+                id: id ~ '-noindex',
+                name: name ~ '[noindex]',
+                on: value.noindex,
+            }) }}
+
+            {{ forms.lightswitchField({
+                label: 'Don’t follow links (nofollow)'|t('seo-schema'),
+                instructions: 'Search engines won’t follow the links on this page.'|t('seo-schema'),
+                id: id ~ '-nofollow',
+                name: name ~ '[nofollow]',
+                on: value.nofollow,
+            }) }}
+
+            {{ forms.textField({
+                label: 'Canonical URL'|t('seo-schema'),
+                instructions: 'Only fill this in when this page is a copy of another page. Leave empty to use the page’s own URL.'|t('seo-schema'),
+                id: id ~ '-canonical',
+                name: name ~ '[canonical]',
+                type: 'url',
+                value: value.canonical,
+                placeholder: preview.url,
+            }) }}
+        </div>
+    {% endif %}
+</div>

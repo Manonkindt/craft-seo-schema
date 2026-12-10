@@ -1,0 +1,30 @@
+{#- SEO & Schema.org: meta tags. Rendered automatically into {{ head() }}, or with {{ craft.seoSchema.render() }}. -#}
+<title>{{ meta.title }}</title>
+{% if meta.description %}<meta name="description" content="{{ meta.description }}">
+{% endif %}
+<meta name="robots" content="{{ meta.robots }}">
+{% if meta.canonical %}<link rel="canonical" href="{{ meta.canonical }}">
+{% endif %}
+{% for alternate in meta.alternates %}<link rel="alternate" hreflang="{{ alternate.hreflang }}" href="{{ alternate.href }}">
+{% endfor %}
+<meta property="og:type" content="{{ meta.og.type }}">
+<meta property="og:site_name" content="{{ meta.og.siteName }}">
+{% if meta.og.url %}<meta property="og:url" content="{{ meta.og.url }}">
+{% endif %}
+<meta property="og:locale" content="{{ meta.og.locale }}">
+<meta property="og:title" content="{{ meta.og.title }}">
+{% if meta.og.description %}<meta property="og:description" content="{{ meta.og.description }}">
+{% endif %}
+{% if meta.og.image %}
+<meta property="og:image" content="{{ meta.og.image.url }}">
+{% if meta.og.image.width %}<meta property="og:image:width" content="{{ meta.og.image.width }}">
+<meta property="og:image:height" content="{{ meta.og.image.height }}">
+{% endif %}
+{% if meta.og.image.alt %}<meta property="og:image:alt" content="{{ meta.og.image.alt }}">
+{% endif %}
+{% endif %}
+<meta name="twitter:card" content="{{ meta.twitter.card }}">
+{% if meta.twitter.site %}<meta name="twitter:site" content="{{ meta.twitter.site }}">
+{% endif %}
+{% if meta.jsonLd %}<script type="application/ld+json">{{ meta.jsonLd|raw }}</script>
+{% endif %}

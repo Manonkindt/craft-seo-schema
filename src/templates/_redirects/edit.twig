@@ -1,0 +1,134 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = isNew ? 'New redirect'|t('seo-schema') : redirect.sourceUrl %}
+{% set selectedSubnavItem = 'redirects' %}
+{% set fullPageForm = true %}
+{% set crumbs = [{label: 'Redirects'|t('seo-schema'), url: cpUrl('seo-schema/redirects')}] %}
+
+{% block content %}
+    {{ actionInput('seo-schema/redirects/save') }}
+    {{ redirectInput('seo-schema/redirects') }}
+    {% if redirect.id %}{{ hiddenInput('redirectId', redirect.id) }}{% endif %}
+
+    {{ forms.textField({
+        label: 'Old URL'|t('seo-schema'),
+        instructions: 'The path that no longer exists, e.g. `/over-ons` or `/nieuws/2019/*`.'|t('seo-schema'),
+        name: 'sourceUrl',
+        value: redirect.sourceUrl,
+        code: true,
+        required: true,
+        autofocus: isNew and not redirect.sourceUrl,
+        errors: redirect.getErrors('sourceUrl'),
+    }) }}
+
+    {{ forms.selectField({
+        label: 'How to match'|t('seo-schema'),
+        id: 'matchType',
+        name: 'matchType',
+        options: redirect.matchOptions(),
+        value: redirect.matchType,
+        instructions: 'Exact: one URL (capitals, a trailing slash and the query string don’t matter). Wildcard: `*` matches anything, use `$1` in the new URL. Regex: for power users, groups become `$1`, `$2`…'|t('seo-schema'),
+        errors: redirect.getErrors('matchType'),
+    }) }}
+
+    {{ forms.selectField({
+        label: 'Type'|t('seo-schema'),
+        id: 'statusCode',
+        name: 'statusCode',
+        options: redirect.statusOptions(),
+        value: redirect.statusCode,
+        instructions: 'Use 301 unless you know why not. 410 tells search engines the page is gone for good and has no replacement.'|t('seo-schema'),
+    }) }}
+
+    <div id="seos-destination"{% if redirect.statusCode == 410 %} class="hidden"{% endif %}>
+        {{ forms.radioGroupField({
+            label: 'New URL'|t('seo-schema'),
+            name: 'destinationType',
+            options: [
+                {label: 'An entry (keeps working when its URL changes)'|t('seo-schema'), value: 'entry'},
+                {label: 'A URL'|t('seo-schema'), value: 'url'},
+            ],
+            value: destinationType,
+        }) }}
+
+        <div id="seos-destination-entry"{% if destinationType != 'entry' %} class="hidden"{% endif %}>
+            {{ forms.elementSelectField({
+                label: 'Entry'|t('app'),
+                id: 'destinationElementId',
+                name: 'destinationElementId',
+                elementType: 'craft\\elements\\Entry',
+                elements: destinationElement ? [destinationElement] : [],
+                single: true,
+                errors: destinationType == 'entry' ? redirect.getErrors('destinationUrl') : null,
+            }) }}
+        </div>
+
+        <div id="seos-destination-url"{% if destinationType != 'url' %} class="hidden"{% endif %}>
+            {{ forms.textField({
+                label: 'URL'|t('app'),
+                instructions: '`/new-page` for this site, or a full URL. Use `$1` for what `*` matched.'|t('seo-schema'),
+                name: 'destinationUrl',
+                value: redirect.destinationUrl,
+                code: true,
+                errors: destinationType == 'url' ? redirect.getErrors('destinationUrl') : null,
+            }) }}
+        </div>
+    </div>
+
+    {% if siteOptions|length > 2 %}
+        {{ forms.selectField({
+            label: 'Site'|t('app'),
+            name: 'siteId',
+            options: siteOptions,
+            value: redirect.siteId,
+        }) }}
+    {% endif %}
+
+    {{ forms.textField({
+        label: 'Note'|t('seo-schema'),
+        instructions: 'For yourself: why this redirect exists.'|t('seo-schema'),
+        name: 'note',
+        value: redirect.note,
+        errors: redirect.getErrors('note'),
+    }) }}
+
+    {{ forms.lightswitchField({
+        label: 'Enabled'|t('app'),
+        name: 'enabled',
+        on: redirect.enabled,
+    }) }}
+
+    {% if redirect.id %}
+        <hr>
+        <p class="light">
+            {{ 'Used {n, plural, =0{never} =1{once} other{# times}}.'|t('seo-schema', {n: redirect.hits}) }}
+            {% if redirect.lastHit %}{{ 'Last time: {date}.'|t('seo-schema', {date: redirect.lastHit|timestamp('short')}) }}{% endif %}
+            {% if redirect.automatic %}{{ 'Created automatically when the URL of an entry changed.'|t('seo-schema') }}{% endif %}
+        </p>
+    {% endif %}
+{% endblock %}
+
+{% block details %}
+    {% if redirect.id %}
+        <div class="meta">
+            <button type="button" class="btn formsubmit" data-action="seo-schema/redirects/delete" data-param="id" data-value="{{ redirect.id }}" data-confirm="{{ 'Delete this redirect?'|t('seo-schema') }}" data-redirect="{{ 'seo-schema/redirects'|hash }}">{{ 'Delete'|t('app') }}</button>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% js %}
+    (function () {
+        var status = document.getElementById('statusCode');
+        var dest = document.getElementById('seos-destination');
+        status && status.addEventListener('change', function () {
+            dest.classList.toggle('hidden', status.value === '410');
+        });
+        document.querySelectorAll('input[name="destinationType"]').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                document.getElementById('seos-destination-entry').classList.toggle('hidden', radio.value !== 'entry' || !radio.checked);
+                document.getElementById('seos-destination-url').classList.toggle('hidden', radio.value !== 'url' || !radio.checked);
+            });
+        });
+    })();
+{% endjs %}

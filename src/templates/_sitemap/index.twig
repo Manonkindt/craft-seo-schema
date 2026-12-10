@@ -1,0 +1,150 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = 'Sitemap & robots.txt'|t('seo-schema') %}
+{% set selectedSubnavItem = 'sitemap' %}
+{% set fullPageForm = not readOnly %}
+
+{% block content %}
+    {% if readOnly %}
+        <div class="readable pane" style="margin-bottom: 24px;">
+            <p>{{ 'Admin changes are off on this environment. Change these settings locally and deploy them with project config.'|t('seo-schema') }}</p>
+        </div>
+    {% else %}
+        {{ actionInput('seo-schema/sitemap-settings/save') }}
+    {% endif %}
+
+    {% if hasStaticSitemap or hasStaticRobots %}
+        <div class="pane" style="margin-bottom: 24px; border-left: 3px solid var(--warning-color, #b45309);">
+            <p>
+                {% if hasStaticRobots %}{{ 'There’s a robots.txt file in the web folder. The web server serves that file, so the robots.txt below is not used. Delete the file to use this one.'|t('seo-schema') }}{% endif %}
+                {% if hasStaticSitemap %}{{ 'There’s a sitemap.xml file in the web folder. Delete it to use the generated sitemap.'|t('seo-schema') }}{% endif %}
+            </p>
+        </div>
+    {% endif %}
+
+    <h2>{{ 'XML sitemap'|t('seo-schema') }}</h2>
+
+    {{ forms.lightswitchField({
+        label: 'Generate a sitemap'|t('seo-schema'),
+        name: 'sitemapEnabled',
+        on: settings.sitemapEnabled,
+        disabled: readOnly,
+    }) }}
+
+    {% if settings.sitemapEnabled %}
+        <div class="field">
+            <div class="heading"><label>{{ 'Your sitemap'|t('seo-schema') }}</label></div>
+            <div class="instructions"><p>{{ 'Submit this URL in Google Search Console and Bing Webmaster Tools.'|t('seo-schema') }}</p></div>
+            <ul>
+                {% for item in sitemapUrls %}
+                    <li><a href="{{ item.url }}" target="_blank" rel="noopener" class="go">{{ item.url }}</a>{% if sitemapUrls|length > 1 %} <span class="light">({{ item.site.name }})</span>{% endif %}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <div class="field">
+        <div class="heading"><label>{{ 'What goes in the sitemap'|t('seo-schema') }}</label></div>
+        <div class="instructions"><p>{{ 'Only live entries with a URL. Pages with noindex, or with a canonical URL to another page, are left out automatically.'|t('seo-schema') }}</p></div>
+        <table class="data fullwidth">
+            <thead>
+                <tr>
+                    <th class="thin"></th>
+                    <th>{{ 'Name'|t('app') }}</th>
+                    <th>{{ 'Type'|t('app') }}</th>
+                    <th>{{ 'Sitemap'|t('seo-schema') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for source in sources %}
+                    {% set key = source.type ~ ':' ~ source.uid %}
+                    <tr>
+                        <td class="thin">
+                            <input type="checkbox" class="checkbox" name="included[]" value="{{ key }}" id="seos-s-{{ loop.index }}"{% if source.included %} checked{% endif %}{% if readOnly %} disabled{% endif %}>
+                            <label for="seos-s-{{ loop.index }}"></label>
+                        </td>
+                        <th><label for="seos-s-{{ loop.index }}">{{ source.name }}</label></th>
+                        <td class="light">{{ {single: 'Single'|t('app'), channel: 'Channel'|t('app'), structure: 'Structure'|t('app'), category: 'Category group'|t('seo-schema')}[source.kind] ?? source.kind }}</td>
+                        <td class="light">
+                            {% if source.included and settings.sitemapEnabled %}
+                                <a href="{{ craft.app.sites.primarySite.baseUrl|trim('/', 'right') }}/sitemaps/{{ source.type }}-{{ source.handle }}-1.xml" target="_blank" rel="noopener"><code>{{ source.type }}-{{ source.handle }}-1.xml</code></a>
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4" class="light">{{ 'No sections with URLs yet.'|t('seo-schema') }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {{ forms.lightswitchField({
+        label: 'Add images'|t('seo-schema'),
+        instructions: 'Adds the sharing image of each page, so Google Images finds it more easily.'|t('seo-schema'),
+        name: 'sitemapImages',
+        on: settings.sitemapImages,
+        disabled: readOnly,
+    }) }}
+
+    {{ forms.textField({
+        label: 'URLs per sitemap file'|t('seo-schema'),
+        instructions: 'Large sections are split into several files. Lower this if generating a sitemap is slow.'|t('seo-schema'),
+        name: 'sitemapPageSize',
+        type: 'number',
+        min: 100,
+        max: 50000,
+        size: 6,
+        value: settings.sitemapPageSize,
+        disabled: readOnly,
+    }) }}
+
+    <hr>
+    <h2>robots.txt</h2>
+
+    {{ forms.lightswitchField({
+        label: 'Serve robots.txt'|t('seo-schema'),
+        name: 'robotsEnabled',
+        on: settings.robotsEnabled,
+        disabled: readOnly,
+    }) }}
+
+    <div class="seos-robots">
+        <div>
+            {{ forms.textareaField({
+                label: 'On production'|t('seo-schema'),
+                instructions: 'Twig is allowed. Available: `sitemapUrls`, `siteUrl`, `cpTrigger`, `environment`. Leave as is to keep the default.'|t('seo-schema'),
+                name: 'robotsTxt',
+                value: settings.getRobotsTxt(),
+                rows: 12,
+                class: 'code',
+                disabled: readOnly,
+            }) }}
+        </div>
+        <div>
+            {{ forms.textareaField({
+                label: 'On other environments (staging, dev)'|t('seo-schema'),
+                instructions: 'Blocks everything by default, so a staging site never ends up in Google. Only used when “Block indexing outside production” is on in the plugin settings.'|t('seo-schema'),
+                name: 'robotsTxtNonProduction',
+                value: settings.getRobotsTxtNonProduction(),
+                rows: 12,
+                class: 'code',
+                disabled: readOnly,
+            }) }}
+        </div>
+    </div>
+
+    <div class="field">
+        <div class="heading"><label>{{ 'What search engines see now'|t('seo-schema') }} <span class="light">({{ environment }})</span></label></div>
+        <div class="instructions"><p><a href="{{ robotsUrl }}" target="_blank" rel="noopener" class="go">{{ robotsUrl }}</a></p></div>
+        <pre class="seos-robots-preview">{{ robotsPreview }}</pre>
+    </div>
+{% endblock %}
+
+{% css %}
+    .seos-robots { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    @media (max-width: 1100px) { .seos-robots { grid-template-columns: 1fr; } }
+    .seos-robots-preview { background: var(--gray-050, #f9fafb); border: 1px solid var(--hairline-color, #e3e5e8); border-radius: 6px; padding: 12px 14px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; margin: 0; }
+{% endcss %}

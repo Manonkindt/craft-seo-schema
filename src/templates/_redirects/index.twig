@@ -1,0 +1,120 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = 'Redirects'|t('seo-schema') %}
+{% set selectedSubnavItem = 'redirects' %}
+{% set multiSite = sites|length > 1 %}
+{% set baseParams = {q: search, site: siteFilter, sort: sort}|filter(v => v) %}
+
+{% block actionButton %}
+    <div class="flex">
+        <a class="btn" href="{{ actionUrl('seo-schema/redirects/export') }}">{{ 'Export CSV'|t('seo-schema') }}</a>
+        <button type="button" class="btn" data-seos-toggle="seos-import">{{ 'Import CSV'|t('seo-schema') }}</button>
+        <a class="btn submit add icon" href="{{ cpUrl('seo-schema/redirects/new') }}">{{ 'New redirect'|t('seo-schema') }}</a>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <form id="seos-import" class="seos-box hidden" method="post" enctype="multipart/form-data" accept-charset="UTF-8">
+        {{ csrfInput() }}
+        {{ actionInput('seo-schema/redirects/import') }}
+        <h2>{{ 'Import redirects'|t('seo-schema') }}</h2>
+        <p class="light">{{ 'A CSV with the columns: old URL, new URL, status code (optional, 301 by default), type (optional: exact, wildcard or regex). A header row is skipped. Comma or semicolon both work.'|t('seo-schema') }}</p>
+        <div class="flex">
+            <input type="file" name="file" accept=".csv,text/csv" required>
+            {% if multiSite %}
+                {{ forms.select({
+                    name: 'siteId',
+                    options: [{label: 'All sites'|t('seo-schema'), value: ''}]|merge(sites|map(s => {label: s.name, value: s.id})),
+                }) }}
+            {% endif %}
+            <button type="submit" class="btn submit">{{ 'Import'|t('seo-schema') }}</button>
+        </div>
+    </form>
+
+    <form method="get" class="seos-filters flex">
+        <div class="texticon search icon flex-grow">
+            <input type="search" class="text fullwidth" name="q" value="{{ search }}" placeholder="{{ 'Search URLs or notes'|t('seo-schema') }}" aria-label="{{ 'Search'|t('app') }}">
+        </div>
+        {% if multiSite %}
+            <div class="select">
+                <select name="site" onchange="this.form.submit()">
+                    <option value="">{{ 'All redirects'|t('seo-schema') }}</option>
+                    <option value="all"{% if siteFilter == 'all' %} selected{% endif %}>{{ 'Only for all sites'|t('seo-schema') }}</option>
+                    {% for site in sites %}
+                        <option value="{{ site.id }}"{% if siteFilter == site.id %} selected{% endif %}>{{ site.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endif %}
+        <div class="select">
+            <select name="sort" onchange="this.form.submit()">
+                {% for value, label in {newest: 'Newest first'|t('seo-schema'), hits: 'Most used'|t('seo-schema'), lastHit: 'Recently used'|t('seo-schema'), source: 'Old URL A–Z'|t('seo-schema')} %}
+                    <option value="{{ value }}"{% if sort == value %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn">{{ 'Search'|t('app') }}</button>
+    </form>
+
+    {% if redirects|length %}
+        <form method="post" accept-charset="UTF-8" data-confirm-delete>
+            {{ csrfInput() }}
+            {{ actionInput('seo-schema/redirects/delete') }}
+            {{ redirectInput(craft.app.request.url) }}
+
+            <table class="data fullwidth seos-table">
+                <thead>
+                    <tr>
+                        <th class="checkbox-cell"><input type="checkbox" class="checkbox" data-seos-select-all aria-label="{{ 'Select all'|t('app') }}"><label></label></th>
+                        <th>{{ 'Old URL'|t('seo-schema') }}</th>
+                        <th>{{ 'New URL'|t('seo-schema') }}</th>
+                        <th>{{ 'Type'|t('seo-schema') }}</th>
+                        {% if multiSite %}<th>{{ 'Site'|t('app') }}</th>{% endif %}
+                        <th class="thin">{{ 'Hits'|t('seo-schema') }}</th>
+                        <th>{{ 'Last used'|t('seo-schema') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for redirect in redirects %}
+                        <tr>
+                            <td class="checkbox-cell"><input type="checkbox" class="checkbox" name="ids[]" value="{{ redirect.id }}" id="seos-r{{ redirect.id }}"><label for="seos-r{{ redirect.id }}"></label></td>
+                            <th>
+                                <span class="status {{ redirect.enabled ? 'enabled' : 'disabled' }}" title="{{ redirect.enabled ? 'Enabled'|t('app') : 'Disabled'|t('app') }}"></span>
+                                <a href="{{ cpUrl('seo-schema/redirects/' ~ redirect.id) }}" class="seos-url">{{ redirect.sourceUrl }}</a>
+                                {% if redirect.matchType != 'exact' %}<span class="seos-badge">{{ redirect.matchType == 'wildcard' ? '*' : 'regex' }}</span>{% endif %}
+                                {% if redirect.automatic %}<span class="seos-badge" title="{{ 'Created automatically when the URL of an entry changed'|t('seo-schema') }}">{{ 'automatic'|t('seo-schema') }}</span>{% endif %}
+                                {% if redirect.note %}<div class="smalltext light">{{ redirect.note }}</div>{% endif %}
+                            </th>
+                            <td class="seos-url">
+                                {% if redirect.destinationElementId %}
+                                    {% set el = redirect.getDestinationElement() %}
+                                    {% if el %}<span data-icon="link"></span> {{ el.title }} <div class="smalltext light">{{ el.url }}</div>{% else %}<span class="error">{{ '(deleted entry)'|t('seo-schema') }}</span>{% endif %}
+                                {% else %}
+                                    {{ redirect.getDestinationLabel() }}
+                                {% endif %}
+                            </td>
+                            <td><span class="seos-code">{{ redirect.statusCode }}</span></td>
+                            {% if multiSite %}<td>{{ redirect.siteId ? craft.app.sites.getSiteById(redirect.siteId).name ?? '' : 'All'|t('seo-schema') }}</td>{% endif %}
+                            <td class="thin">{{ redirect.hits|number }}</td>
+                            <td class="light">{{ redirect.lastHit ? redirect.lastHit|timestamp('short') : '—' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="seos-table-footer flex">
+                <button type="submit" class="btn small" data-seos-bulk disabled>{{ 'Delete selected'|t('seo-schema') }}</button>
+                <span class="light">{{ '{n, plural, =1{1 redirect} other{# redirects}}'|t('seo-schema', {n: total}) }}</span>
+                <div class="flex-grow"></div>
+                {% include 'seo-schema/_includes-pagination.twig' %}
+            </div>
+        </form>
+    {% else %}
+        <div class="zilch">
+            <p>{{ search ? 'No redirects match your search.'|t('seo-schema') : 'No redirects yet. They’re also created automatically when the URL of an entry changes.'|t('seo-schema') }}</p>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% do view.registerAssetBundle('manonkindt\\seoschema\\web\\assets\\cp\\CpAsset') %}

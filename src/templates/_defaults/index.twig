@@ -1,0 +1,231 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = 'SEO defaults'|t('seo-schema') %}
+{% set selectedSubnavItem = 'defaults' %}
+{% set fullPageForm = true %}
+
+{% if craft.app.isMultiSite %}
+    {% set crumbs = [{
+        id: 'site-crumb',
+        icon: 'world',
+        label: site.name|t('site'),
+        menu: {
+            items: siteMenuItems(craft.app.sites.getEditableSites(), site),
+            label: 'Select site'|t('app'),
+        },
+    }] %}
+{% endif %}
+
+{% block content %}
+    {{ actionInput('seo-schema/defaults/save') }}
+    {{ redirectInput('seo-schema/defaults?site=' ~ site.handle) }}
+    {{ hiddenInput('siteId', site.id) }}
+
+    <h2>{{ 'Titles'|t('seo-schema') }}</h2>
+
+    {{ forms.textField({
+        label: 'Site name'|t('seo-schema'),
+        instructions: 'Used in page titles and when sharing. Leave empty to use “{name}”.'|t('seo-schema', {name: site.name|t('site')}),
+        name: 'siteName',
+        value: defaults.siteName,
+        placeholder: site.name|t('site'),
+        errors: defaults.getErrors('siteName'),
+    }) }}
+
+    {{ forms.textField({
+        label: 'Title pattern'|t('seo-schema'),
+        instructions: 'How every page title is built. Use `{title}` for the page title and `{siteName}` for the site name.'|t('seo-schema'),
+        name: 'titleTemplate',
+        value: defaults.titleTemplate,
+        code: true,
+        required: true,
+        errors: defaults.getErrors('titleTemplate'),
+    }) }}
+
+    {{ forms.textField({
+        label: 'Homepage title'|t('seo-schema'),
+        instructions: 'Full title for the homepage, without pattern. Leave empty to use the pattern.'|t('seo-schema'),
+        name: 'homepageTitle',
+        value: defaults.homepageTitle,
+        errors: defaults.getErrors('homepageTitle'),
+    }) }}
+
+    <hr>
+    <h2>{{ 'Fallbacks'|t('seo-schema') }}</h2>
+
+    {{ forms.textareaField({
+        label: 'Default meta description'|t('seo-schema'),
+        instructions: 'Used on pages without their own description or fallback field.'|t('seo-schema'),
+        name: 'description',
+        value: defaults.description,
+        rows: 3,
+        errors: defaults.getErrors('description'),
+    }) }}
+
+    {{ forms.elementSelectField({
+        label: 'Default social image'|t('seo-schema'),
+        instructions: 'Shown when a page is shared and has no image of its own. Ideally {w}×{h} pixels.'|t('seo-schema', {w: 1200, h: 630}),
+        id: 'imageId',
+        name: 'imageId',
+        elementType: 'craft\\elements\\Asset',
+        elements: image ? [image] : [],
+        single: true,
+        criteria: {kind: ['image']},
+        selectionLabel: 'Choose an image'|t('seo-schema'),
+        errors: defaults.getErrors('imageId'),
+    }) }}
+
+    <hr>
+    <h2>{{ 'Social media'|t('seo-schema') }}</h2>
+
+    {{ forms.textField({
+        label: 'X (Twitter) handle'|t('seo-schema'),
+        name: 'twitterHandle',
+        value: defaults.twitterHandle,
+        placeholder: '@yourbrand',
+        errors: defaults.getErrors('twitterHandle'),
+    }) }}
+
+    <hr>
+    <h2>{{ 'Organization (schema.org)'|t('seo-schema') }}</h2>
+    <p class="light">{{ 'Tells search engines who is behind this site. Used on every page, and as publisher or employer in articles and job postings.'|t('seo-schema') }}</p>
+
+    {{ forms.selectField({
+        label: 'Type'|t('seo-schema'),
+        name: 'orgType',
+        options: orgTypes,
+        value: defaults.orgType,
+        errors: defaults.getErrors('orgType'),
+    }) }}
+
+    {% set orgFields %}
+        {{ forms.textField({
+            label: 'Name'|t('seo-schema'),
+            name: 'orgName',
+            value: defaults.orgName,
+            placeholder: defaults.getSiteName(),
+            errors: defaults.getErrors('orgName'),
+        }) }}
+
+        {{ forms.elementSelectField({
+            label: 'Logo'|t('seo-schema'),
+            id: 'orgLogoId',
+            name: 'orgLogoId',
+            elementType: 'craft\\elements\\Asset',
+            elements: orgLogo ? [orgLogo] : [],
+            single: true,
+            criteria: {kind: ['image']},
+            selectionLabel: 'Choose an image'|t('seo-schema'),
+        }) }}
+
+        {{ forms.textareaField({
+            label: 'Description'|t('seo-schema'),
+            name: 'orgDescription',
+            value: defaults.orgDescription,
+            rows: 2,
+        }) }}
+
+        <div class="flex flex-nowrap" style="gap: 16px; align-items: flex-start;">
+            <div class="flex-grow">
+                {{ forms.textField({
+                    label: 'Phone'|t('seo-schema'),
+                    name: 'orgTelephone',
+                    value: defaults.orgTelephone,
+                    placeholder: '+32 9 123 45 67',
+                    errors: defaults.getErrors('orgTelephone'),
+                }) }}
+            </div>
+            <div class="flex-grow">
+                {{ forms.textField({
+                    label: 'Email'|t('seo-schema'),
+                    name: 'orgEmail',
+                    type: 'email',
+                    value: defaults.orgEmail,
+                    errors: defaults.getErrors('orgEmail'),
+                }) }}
+            </div>
+        </div>
+
+        {{ forms.textField({
+            label: 'Street and number'|t('seo-schema'),
+            name: 'orgStreetAddress',
+            value: defaults.orgStreetAddress,
+        }) }}
+        <div class="flex flex-nowrap" style="gap: 16px; align-items: flex-start;">
+            <div>
+                {{ forms.textField({
+                    label: 'Postal code'|t('seo-schema'),
+                    name: 'orgPostalCode',
+                    value: defaults.orgPostalCode,
+                    size: 8,
+                }) }}
+            </div>
+            <div class="flex-grow">
+                {{ forms.textField({
+                    label: 'City'|t('seo-schema'),
+                    name: 'orgLocality',
+                    value: defaults.orgLocality,
+                }) }}
+            </div>
+            <div>
+                {{ forms.textField({
+                    label: 'Country'|t('seo-schema'),
+                    name: 'orgCountry',
+                    value: defaults.orgCountry,
+                    placeholder: 'BE',
+                    size: 4,
+                    errors: defaults.getErrors('orgCountry'),
+                }) }}
+            </div>
+        </div>
+
+        {{ forms.textareaField({
+            label: 'Social profiles'|t('seo-schema'),
+            instructions: 'One URL per line: Facebook, Instagram, LinkedIn…'|t('seo-schema'),
+            name: 'orgSameAs',
+            value: defaults.orgSameAs,
+            rows: 3,
+            class: 'code',
+            errors: defaults.getErrors('orgSameAs'),
+        }) }}
+    {% endset %}
+
+    {% set localFields %}
+        {{ forms.textareaField({
+            label: 'Opening hours'|t('seo-schema'),
+            instructions: 'One line per period, e.g. `Mo-Fr 09:00-17:00` or `Sa 10:00-14:00`.'|t('seo-schema'),
+            name: 'orgOpeningHours',
+            value: defaults.orgOpeningHours,
+            rows: 3,
+            class: 'code',
+        }) }}
+        {{ forms.textField({
+            label: 'Price range'|t('seo-schema'),
+            name: 'orgPriceRange',
+            value: defaults.orgPriceRange,
+            placeholder: '€€',
+            size: 6,
+        }) }}
+    {% endset %}
+
+
+    <div id="seos-org-fields"{% if not defaults.orgType %} class="hidden"{% endif %}>
+        {{ orgFields }}
+        <div id="seos-local-fields"{% if not defaults.orgType or defaults.orgType in ['Organization', 'Corporation', 'NGO', 'EducationalOrganization'] %} class="hidden"{% endif %}>
+            {{ localFields }}
+        </div>
+    </div>
+
+    {% js %}
+        (function () {
+            var select = document.querySelector('select[name="orgType"]');
+            if (!select) return;
+            var nonLocal = ['', 'Organization', 'Corporation', 'NGO', 'EducationalOrganization'];
+            select.addEventListener('change', function () {
+                document.getElementById('seos-org-fields').classList.toggle('hidden', !select.value);
+                document.getElementById('seos-local-fields').classList.toggle('hidden', nonLocal.indexOf(select.value) !== -1);
+            });
+        })();
+    {% endjs %}
+{% endblock %}

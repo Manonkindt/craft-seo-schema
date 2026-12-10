@@ -1,0 +1,109 @@
+{% import '_includes/forms' as forms %}
+
+{% set def = schemaTab.typeDef %}
+{% set main = def.properties|filter(p => (p.required ?? false) or (p.recommended ?? false)) %}
+{% set extra = def.properties|filter(p => not (p.required ?? false) and not (p.recommended ?? false)) %}
+
+{% macro property(path, prop, schemaTab, name, id) %}
+    {% import '_includes/forms' as forms %}
+    {% set placeholder = schemaTab.placeholders[path] ?? '' %}
+    {% set value = schemaTab.values[path] ?? '' %}
+    {% set inputName = name ~ '[schema][values][' ~ path ~ ']' %}
+    {% set inputId = id ~ '-schema-' ~ path|replace({'.': '-'}) %}
+    {% set label = prop.label
+        ~ ((prop.required ?? false) ? ' <span class="seos-badge seos-badge--required">' ~ 'Required'|t('seo-schema') ~ '</span>' : '')
+    %}
+    {% set attrs = {data: {'seos-schema-path': path}} %}
+    {% set error = schemaTab.errors[path] ?? null %}
+    {% set common = {
+        label: label|raw,
+        id: inputId,
+        name: inputName,
+        errors: error ? ['Mapping error: {error}'|t('seo-schema', {error: error})] : null,
+    } %}
+
+    {% if prop.kind == 'enum' or prop.kind == 'boolean' %}
+        {% set options = prop.kind == 'boolean'
+            ? {'true': 'Yes'|t('app'), 'false': 'No'|t('app')}
+            : prop.options %}
+        {{ forms.selectField(common|merge({
+            options: {'': placeholder ? 'Automatic: {value}'|t('seo-schema', {value: placeholder}) : '—'}|merge(options),
+            value: value,
+            inputAttributes: attrs,
+        })) }}
+    {% elseif prop.kind in ['html', 'list', 'steps', 'faq'] %}
+        {{ forms.textareaField(common|merge({
+            value: value,
+            placeholder: placeholder,
+            rows: prop.kind == 'faq' ? 6 : 3,
+            instructions: prop.kind == 'faq'
+                ? 'One block per question: the question on the first line, the answer below, an empty line in between.'|t('seo-schema')
+                : (prop.kind in ['list', 'steps'] ? 'One per line.'|t('seo-schema') : null),
+            inputAttributes: attrs,
+        })) }}
+    {% else %}
+        {{ forms.textField(common|merge({
+            value: value,
+            placeholder: placeholder,
+            instructions: prop.kind == 'date'
+                ? 'Format: YYYY-MM-DD or YYYY-MM-DDTHH:MM'|t('seo-schema')
+                : (prop.kind == 'organization' ? 'Leave empty to use the organization from the SEO defaults.'|t('seo-schema') : null),
+            inputAttributes: attrs,
+        })) }}
+    {% endif %}
+{% endmacro %}
+
+<div class="seos-panel hidden" data-seos-panel="schema">
+    <div class="seos-schema-intro">
+        <p>
+            {{ 'This page is marked up as <strong>{type}</strong>. The values come from the page’s fields; fill in a property to override it here.'|t('seo-schema', {type: def.label})|raw }}
+            {% if schemaTab.isAdmin %}<a href="{{ schemaTab.mappingUrl }}">{{ 'Edit the mapping'|t('seo-schema') }}</a>{% endif %}
+        </p>
+    </div>
+
+    {{ forms.lightswitchField({
+        label: 'No schema.org on this page'|t('seo-schema'),
+        id: id ~ '-schema-disabled',
+        name: name ~ '[schema][disabled]',
+        on: schemaTab.disabled,
+        inputAttributes: {data: {'seos-schema-disabled': true}},
+    }) }}
+
+    <div class="seos-grid" data-seos-schema-body{% if schemaTab.disabled %} hidden{% endif %}>
+        <div class="seos-inputs">
+            {% for path, prop in main %}
+                {{ _self.property(path, prop, schemaTab, name, id) }}
+            {% endfor %}
+
+            {% if extra|length %}
+                <details class="seos-more">
+                    <summary>{{ 'More properties'|t('seo-schema') }} ({{ extra|length }})</summary>
+                    {% for path, prop in extra %}
+                        {{ _self.property(path, prop, schemaTab, name, id) }}
+                    {% endfor %}
+                </details>
+            {% endif %}
+        </div>
+
+        <div class="seos-previews">
+            <div class="seos-schema-status{{ schemaTab.missing|length ? ' is-missing' : '' }}" data-seos-schema-status aria-live="polite">
+                {% if schemaTab.missing|length %}
+                    {{ 'Google requires: {list}'|t('seo-schema', {list: schemaTab.missing|join(', ')}) }}
+                {% else %}
+                    {{ 'All required information is there.'|t('seo-schema') }}
+                {% endif %}
+            </div>
+
+            <div class="seos-preview-label">{{ 'JSON-LD for this page'|t('seo-schema') }}</div>
+            <pre class="seos-json" data-seos-schema-json>{{ schemaTab.json }}</pre>
+            <p class="smalltext light">{{ 'Based on the last saved version, plus what you type here.'|t('seo-schema') }}</p>
+
+            <p class="smalltext">
+                {% if schemaTab.testUrl %}
+                    <a href="{{ schemaTab.testUrl }}" target="_blank" rel="noopener" class="go">{{ 'Test in Google'|t('seo-schema') }}</a>
+                {% endif %}
+                <a href="{{ def.google }}" target="_blank" rel="noopener" class="go">{{ 'Google’s guidelines'|t('seo-schema') }}</a>
+            </p>
+        </div>
+    </div>
+</div>

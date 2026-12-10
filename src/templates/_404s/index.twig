@@ -1,0 +1,108 @@
+{% extends '_layouts/cp' %}
+{% import '_includes/forms' as forms %}
+
+{% set title = '404s'|t('seo-schema') %}
+{% set selectedSubnavItem = '404s' %}
+{% set multiSite = sites|length > 1 %}
+{% set baseParams = {q: search, site: siteFilter, sort: sort, show: show}|filter(v => v) %}
+
+{% block actionButton %}
+    {% if total %}
+        <form method="post" accept-charset="UTF-8">
+            {{ csrfInput() }}
+            {{ actionInput('seo-schema/not-found/clear') }}
+            {{ hiddenInput('show', show) }}
+            {{ redirectInput('seo-schema/404s' ~ (show == 'ignored' ? '?show=ignored' : '')) }}
+            <button type="submit" class="btn" data-seos-confirm="{{ 'Delete all URLs in this list? New 404s will be logged again.'|t('seo-schema') }}">{{ 'Clear list'|t('seo-schema') }}</button>
+        </form>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <nav class="seos-segments" aria-label="{{ 'Filter'|t('seo-schema') }}">
+        <a href="{{ cpUrl('seo-schema/404s') }}" class="{{ show != 'ignored' ? 'is-active' }}">{{ 'To handle'|t('seo-schema') }} <span class="badge-count">{{ openCount }}</span></a>
+        <a href="{{ cpUrl('seo-schema/404s', {show: 'ignored'}) }}" class="{{ show == 'ignored' ? 'is-active' }}">{{ 'Hidden'|t('seo-schema') }} <span class="badge-count">{{ ignoredCount }}</span></a>
+    </nav>
+
+    <form method="get" class="seos-filters flex">
+        {% if show == 'ignored' %}<input type="hidden" name="show" value="ignored">{% endif %}
+        <div class="texticon search icon flex-grow">
+            <input type="search" class="text fullwidth" name="q" value="{{ search }}" placeholder="{{ 'Search URLs or referrers'|t('seo-schema') }}" aria-label="{{ 'Search'|t('app') }}">
+        </div>
+        {% if multiSite %}
+            <div class="select">
+                <select name="site" onchange="this.form.submit()">
+                    <option value="">{{ 'All sites'|t('seo-schema') }}</option>
+                    {% for site in sites %}
+                        <option value="{{ site.id }}"{% if siteFilter == site.id %} selected{% endif %}>{{ site.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endif %}
+        <div class="select">
+            <select name="sort" onchange="this.form.submit()">
+                <option value="hits"{% if sort == 'hits' %} selected{% endif %}>{{ 'Most hits'|t('seo-schema') }}</option>
+                <option value="lastHit"{% if sort == 'lastHit' %} selected{% endif %}>{{ 'Most recent'|t('seo-schema') }}</option>
+            </select>
+        </div>
+        <button type="submit" class="btn">{{ 'Search'|t('app') }}</button>
+    </form>
+
+    {% if rows|length %}
+        <form method="post" accept-charset="UTF-8">
+            {{ csrfInput() }}
+            {{ redirectInput(craft.app.request.url) }}
+
+            <table class="data fullwidth seos-table">
+                <thead>
+                    <tr>
+                        <th class="checkbox-cell"><input type="checkbox" class="checkbox" data-seos-select-all aria-label="{{ 'Select all'|t('app') }}"><label></label></th>
+                        <th>{{ 'URL'|t('app') }}</th>
+                        {% if multiSite %}<th>{{ 'Site'|t('app') }}</th>{% endif %}
+                        <th class="thin">{{ 'Hits'|t('seo-schema') }}</th>
+                        <th>{{ 'Last hit'|t('seo-schema') }}</th>
+                        <th>{{ 'Came from'|t('seo-schema') }}</th>
+                        <th class="thin"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <td class="checkbox-cell"><input type="checkbox" class="checkbox" name="ids[]" value="{{ row.id }}" id="seos-n{{ row.id }}"><label for="seos-n{{ row.id }}"></label></td>
+                            <th class="seos-url">{{ row.url }}</th>
+                            {% if multiSite %}<td>{{ craft.app.sites.getSiteById(row.siteId).name ?? '' }}</td>{% endif %}
+                            <td class="thin">{{ row.hits|number }}</td>
+                            <td class="light">{{ row.lastHit|timestamp('short') }}</td>
+                            <td class="seos-url light smalltext">{{ row.referrer ?: '—' }}</td>
+                            <td class="thin nowrap">
+                                {% if canRedirect and show != 'ignored' %}
+                                    <a class="btn small" href="{{ cpUrl('seo-schema/redirects/new', {source: row.url|split('?')|first, siteId: multiSite ? row.siteId : null}) }}">{{ 'Redirect'|t('seo-schema') }}</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="seos-table-footer flex">
+                {% if show == 'ignored' %}
+                    <button type="submit" class="btn small" name="action" value="seo-schema/not-found/ignore" data-seos-bulk disabled onclick="this.form.querySelector('[name=ignore]').value='0'">{{ 'Show again'|t('seo-schema') }}</button>
+                {% else %}
+                    <button type="submit" class="btn small" name="action" value="seo-schema/not-found/ignore" data-seos-bulk disabled>{{ 'Hide'|t('seo-schema') }}</button>
+                {% endif %}
+                <input type="hidden" name="ignore" value="1">
+                <button type="submit" class="btn small" name="action" value="seo-schema/not-found/delete" data-seos-bulk disabled>{{ 'Delete'|t('app') }}</button>
+                <span class="light">{{ '{n, plural, =1{1 URL} other{# URLs}}'|t('seo-schema', {n: total}) }}</span>
+                <div class="flex-grow"></div>
+                {% include 'seo-schema/_includes-pagination.twig' %}
+            </div>
+        </form>
+        <p class="smalltext light">{{ 'Hide URLs you don’t want to redirect, such as bots trying random paths. URLs without a hit for {days} days are removed automatically.'|t('seo-schema', {days: craft.app.plugins.getPlugin('seo-schema').settings.notFoundRetentionDays}) }}</p>
+    {% else %}
+        <div class="zilch">
+            <p>{{ show == 'ignored' ? 'No hidden URLs.'|t('seo-schema') : 'No 404s to handle. 🎉'|t('seo-schema') }}</p>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% do view.registerAssetBundle('manonkindt\\seoschema\\web\\assets\\cp\\CpAsset') %}
