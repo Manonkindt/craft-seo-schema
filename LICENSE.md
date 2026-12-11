@@ -1,4 +1,4 @@
-Copyright © Manon Kindt
+Copyright © Manon Kindt (Studio Point Black)
 
 Permission is hereby granted to any person obtaining a copy of this software
 (the “Software”) to use, copy, modify, merge, publish and/or distribute copies

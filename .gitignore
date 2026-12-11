@@ -2,3 +2,6 @@
 /vendor/
 composer.lock
 .DS_Store
+
+# Internal notes, not published
+.local/

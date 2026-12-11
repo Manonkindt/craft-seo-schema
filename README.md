@@ -1,98 +1,126 @@
-# SEO & Schema.org
+# SEO & Schema.org for Craft CMS
 
-SEO voor Craft CMS 5: meta- en socialvelden met live preview, schema.org, redirects, 404-log, sitemaps, robots.txt en een SEO-audit met crawler.
+Everything a Craft CMS 5 site needs for search engines, in one plugin: meta and social fields with live previews, schema.org structured data, redirects, a 404 log, XML sitemaps, robots.txt and an SEO audit that crawls your site.
 
-## Status
+## Requirements
 
-**Fase 1 (klaar):**
-- Veldtype **SEO** met drie tabs: zoekmachines, social media en geavanceerd
-- Live preview van Google, Facebook/LinkedIn en X, plus lengtemeters (tekens en pixels)
-- Fallbacks: de paginatitel, instelbare tekst- en assetvelden, en de standaardwaarden per site
-- **SEO → Standaardwaarden** per site: sitenaam, titelpatroon, titel van de homepage, standaardbeschrijving en -afbeelding, X-handle
-- Automatische output in `{{ head() }}`: title, description, robots, canonical, hreflang, Open Graph en Twitter
-- `noindex` op elke omgeving die niet `production` is (staat standaard aan)
+- Craft CMS 5.6 or later
+- PHP 8.2 or later
 
-**Fase 2 (klaar): schema.org**
-- **SEO → Schema.org** (enkel admins): kies per entry type een type en koppel elke eigenschap aan een veld of Twig. Een losse handle zoals `{heroImage}` of `{postDate}` koppelt het veld rechtstreeks.
-- Types: Article, BlogPosting, NewsArticle, JobPosting, Recipe, Event, FAQPage en Product, met de verplichte en aanbevolen velden volgens Google.
-- In het SEO-veld komt een extra tab (bv. "Vacature") waar redacteurs elke eigenschap kunnen overschrijven, met live JSON-LD, een melding over ontbrekende verplichte info en een link naar de Google-test.
-- Op elke pagina: Organization of LocalBusiness (in te stellen bij Standaardwaarden), WebSite, WebPage en BreadcrumbList.
-- Koppelingen zitten in project config, dus ze gaan mee met een deploy.
+## Installation
 
-**Fase 3 (klaar): redirects en 404's**
-- **SEO → Redirects**: exacte URL's, wildcards (`/nieuws/*` → `/blog/$1`) en regex; 301, 302, 307 of 410. Je verwijst door naar een URL of naar een entry (blijft werken als haar URL later verandert). Je kan zoeken en sorteren, en CSV importeren en exporteren.
-- Redirects gelden enkel voor URL's die anders een 404 geven, dus ze verbergen nooit een bestaande pagina.
-- **Automatisch:** verandert de slug of bovenliggende pagina van een entry, dan komt er een 301 van de oude URL naar de entry, zonder ketens.
-- **SEO → 404's**: per URL de hits, de laatste hit en waar de bezoeker vandaan kwam. Met één klik maak je een redirect (de 404 verdwijnt dan uit de lijst). Bots kan je verbergen, en trackingparameters worden genegeerd.
-- Oude 404's worden opgeruimd na 90 dagen (instelbaar). Paden zoals `/wp-*` worden nooit gelogd.
+Install it from the Plugin Store in the control panel, or with Composer:
 
-**Fase 4 (klaar): sitemap en robots.txt**
-- `/sitemap.xml` per site: een index met per sectie (en categoriegroep) een eigen sitemap, opgesplitst in bestanden van 1000 URL's (instelbaar).
-- Enkel live entries met een URL. Pagina's met noindex of met een canonieke URL naar een andere pagina vallen er automatisch uit.
-- Bij meertalige sites staan de hreflang-alternatieven erin, plus `x-default`. Optioneel ook de deelafbeelding per pagina (image sitemap).
-- Gecachet tot er een entry in verandert.
-- `/robots.txt` met een aparte tekst voor productie en voor andere omgevingen (standaard: alles blokkeren). Twig mag, en de sitemap-URL's komen er vanzelf in.
-- **SEO → Sitemap & robots.txt** (enkel admins): secties aan- en uitzetten, robots.txt bewerken, en zien wat zoekmachines nu krijgen.
-- Staat er een `robots.txt` of `sitemap.xml` als bestand in `web/`, dan toont de webserver dat bestand. Het CP waarschuwt daarvoor.
+```bash
+composer require manonkindt/craft-seo-schema
+php craft plugin/install seo-schema
+```
 
-**Fase 5 (klaar): import, audit en extra's**
-- **Import vanuit SEO Fields** (SEO → Importeren, of `php craft seo-schema/import/seo-fields`):
-  1. Zet de SEO Fields-velden om naar dit veld. De waarden blijven bewaard (titel, beschrijving, Facebook/X, noindex, canonical, "sitenaam verbergen").
-  2. Neemt de standaardwaarden, sitemap-instellingen, schema-koppelingen, eigen robots.txt, redirects en openstaande 404's over. Regex-redirects worden omgezet, dubbels overgeslagen. Absolute bestemmingen op de eigen domeinen (ook staging, als je dat aanvinkt) worden paden.
-  - Er wordt niets verwijderd: SEO Fields kan je daarna zelf verwijderen.
-- **SEO → SEO-audit**, in de stijl van Ahrefs:
-  - **Gezondheidsscore**: het aandeel pagina's zonder fouten.
-  - Aantal problemen per niveau (fouten, waarschuwingen, opmerkingen) en een lijst **Belangrijkste problemen** met het aantal pagina's en een knop **Bekijk**.
-  - Problemen die voor de hele site gelden (geen HTTPS, geen Organization-schema op de homepage, sitemap uit).
-  - Twee bronnen:
-    - **De SEO-velden** (altijd actueel): geen of te lange/korte titel of beschrijving, dubbels, standaardbeschrijving, geen deelafbeelding, onvolledige schema.org…
-    - **Een crawl** van de echte pagina's (knop **Nu crawlen**, loopt via de wachtrij met voortgangsbalk): kapotte links, links naar redirects, pagina's die doorverwijzen of een fout geven, `lang`-attribuut, title- en H1-tags, onvolledige Open Graph, X-card, ontbrekende canonical, afbeeldingen zonder alt, HTTP-inhoud op HTTPS, ongeldige JSON-LD, pagina's zonder inkomende interne links en indexeerbare pagina's die niet in de sitemap staan.
-  - Wekelijks crawlen via cron: `php craft seo-schema/audit/crawl` (of `--site=handle`).
-  - Grenzen: tot 500 pagina's per crawl en 300 extra gelinkte URL's. De server haalt de pagina's zelf op, dus een site achter een wachtwoord of firewall kan niet gecrawld worden.
-- **llms.txt**: een Markdown-overzicht van de site voor AI-assistenten, op basis van de secties in de sitemap (in te schakelen bij Sitemap & robots.txt).
-- **IndexNow**: meldt nieuwe en gewijzigde pagina's meteen aan Bing, Yandex en co. Enkel op productie; de sleutel en het sleutelbestand regelt de plugin.
-- **Siteverificatie** bij Standaardwaarden: Google, Bing, Pinterest en Facebook. Je mag de hele metatag plakken; ze komen enkel op de homepage.
-- In het SEO-veld: **Enkel deze titel tonen**, zonder het titelpatroon met sitenaam.
+Then add an **SEO** field to your entry types and remove your own `<title>` tag from your layout: the plugin outputs it for you.
 
-## Gebruik in templates
+## Features
 
-De tags komen automatisch in `{{ head() }}`. Verwijder dan je eigen `<title>` uit de layout.
+### SEO field with live previews
+- Meta title and description, with length meters in characters and pixels.
+- Open Graph and X (Twitter) title, description and image.
+- Live previews of Google, Facebook/LinkedIn and X while you type.
+- Noindex, nofollow and a custom canonical URL per page.
+- Smart fallbacks: the entry title, the text and image fields you choose per field, and the site defaults.
+- “Show this title only” to skip the title pattern on a single page.
+
+### Site defaults
+- Per site: site name, title pattern (`{title} | {siteName}`), homepage title, fallback description and sharing image, X handle.
+- Your organization or local business (type, logo, address, social profiles, opening hours) for schema.org.
+- Site verification tags for Google, Bing, Pinterest and Facebook. Paste the whole meta tag; only the code is kept.
+
+### Schema.org
+- Choose a type per entry type and map each property to a field or a Twig template: Article, BlogPosting, NewsArticle, JobPosting, Recipe, Event, FAQPage and Product, with the properties Google requires and recommends.
+- Editors get an extra tab in the SEO field to override any property, with live JSON-LD and a warning when something Google requires is missing.
+- On every page: Organization or LocalBusiness, WebSite, WebPage and BreadcrumbList, linked to each other.
+- Mappings live in project config, so they deploy with the rest of your site.
+
+### Redirects and 404s
+- Exact, wildcard (`/news/*` → `/blog/$1`) and regex redirects; 301, 302, 307 or 410.
+- Redirect to a URL or to an entry, so it keeps working when the entry's URL changes.
+- Automatic 301s when an entry's slug or parent changes, without redirect chains.
+- Redirects only apply to URLs that would otherwise be a 404, so they never hide an existing page.
+- CSV import and export, search, sorting and hit counts.
+- A 404 log with hits, last hit and referrer. Turn a 404 into a redirect in one click. Tracking parameters are ignored, bot paths like `/wp-*` are never logged, and old 404s are cleaned up after 90 days (configurable).
+
+### Sitemaps, robots.txt and llms.txt
+- `/sitemap.xml` per site: an index with a sitemap per section and category group, split into files of 1,000 URLs.
+- Only live pages with a URL. Pages with noindex, or with a canonical URL pointing elsewhere, are left out automatically.
+- hreflang alternates for multi-site, optional image sitemap, and caching that refreshes when content changes.
+- `/robots.txt` with separate rules for production and for other environments (blocked by default, so staging never ends up in Google). Twig is allowed, and your sitemap URLs are added for you.
+- Optional `/llms.txt`: a Markdown overview of your site for AI assistants.
+- Optional IndexNow: new and changed pages are submitted to Bing and other search engines right away (production only).
+
+### SEO audit
+- A **health score** (the share of pages without errors), issues per level (errors, warnings, notices) and a list of **top issues**, each with the pages it affects.
+- Checks from the SEO fields, always up to date: missing, short or long titles and descriptions, duplicates, the default description, missing sharing images, incomplete schema.org.
+- Checks from a **crawl** of the real pages, run from the control panel (in the queue, with progress) or from cron: broken links, links to redirects, pages that redirect or error, missing `lang`, title and H1 tags, incomplete Open Graph, missing X card or canonical, images without alt text, HTTP content on HTTPS pages, invalid JSON-LD, pages without incoming internal links and indexable pages missing from the sitemap.
+- Site-wide checks: HTTPS, an Organization schema on the homepage, the sitemap.
+- A crawl covers up to 500 pages. Your server fetches the pages itself, so sites behind a password or firewall can't be crawled.
+
+### Moving from SEO Fields
+If SEO Fields is installed, **SEO → Import** switches its fields to this plugin's field and keeps their values, then copies the defaults, sitemap settings, schema mappings, custom robots.txt, redirects (regex redirects are converted) and open 404s. Nothing is deleted. The same is available as `php craft seo-schema/import/seo-fields`.
+
+## Output
+
+Tags are added to `{{ head() }}` automatically: title, description, robots, canonical, hreflang, Open Graph, X card and JSON-LD. Outside the `production` environment every page gets `noindex, nofollow` (you can turn this off).
+
+To change things from a template:
 
 ```twig
-{# Waarden overschrijven voor deze pagina (bv. zoekpagina, eigen route) #}
-{% do craft.seoSchema.set({ title: 'Zoekresultaten', noindex: true }) %}
+{# Override values for this page, e.g. a search page or a custom route #}
+{% do craft.seoSchema.set({ title: 'Search results', noindex: true }) %}
 
-{# Een ander element gebruiken #}
+{# Use another element as the source #}
 {% do craft.seoSchema.setElement(product) %}
 
-{# Zelf plaatsen (zet dan "Metatags automatisch toevoegen" uit) #}
+{# Place the tags yourself (turn off “Add meta tags automatically” first) #}
 {{ craft.seoSchema.render() }}
 
-{# Schema: uitzetten op deze pagina, eigenschappen overschrijven of een node toevoegen #}
+{# Schema.org: turn it off on this page, override properties or add a node #}
 {% do craft.seoSchema.set({ schema: false }) %}
 {% do craft.seoSchema.set({ schema: { 'offers.price': product.price } }) %}
-{% do craft.seoSchema.addSchema({ '@type': 'Service', name: 'Webdesign' }) %}
+{% do craft.seoSchema.addSchema({ '@type': 'Service', name: 'Web design' }) %}
 
-{# Losse waarden #}
+{# Get the values #}
 {% set tags = craft.seoSchema.tags(entry) %}
 {{ entry.seo.getFullTitle() }}
 ```
 
-## Lokaal ontwikkelen
-
-In `sandbox/` staat een Craft-testsite in DDEV (zit niet in git):
+## Console commands
 
 ```bash
-cd sandbox && ddev start
+# Crawl all sites (or one with --site=handle) and print the health score; run it weekly from cron
+php craft seo-schema/audit/crawl
+
+# Import from SEO Fields
+php craft seo-schema/import/seo-fields
 ```
 
-- Site: https://seo-schema-sandbox.ddev.site
-- CP-login: zie `sandbox/CREDENTIALS.local.txt`, of maak een loginlink met `ddev craft users/impersonate admin`
-- Testinhoud: `blog/`, `jobs/backend-developer` (JobPosting) en `recepten/chocomousse` (Recipe)
-- Na het toevoegen van een nieuw template: `ddev craft clear-caches/compiled-templates` als je oude output blijft zien (mutagen behoudt soms de oude bestandstijd)
-- De plugin is via een Composer path-repository gelinkt (`/var/www/plugin`), dus wijzigingen in `src/` zijn meteen zichtbaar.
-- SEO Fields staat ook in de testsite, om de import te testen.
-- Een crawl test je met `ddev craft seo-schema/audit/crawl`. De basis-URL van elke site moet een volledige URL zijn (bv. `$PRIMARY_SITE_URL/en`), anders weet de console niet waar de site staat.
+## Configuration
 
-### Goed om te weten
-- `Plugins::savePluginSettings()` van Craft schrijft enkel de meegegeven instellingen naar project config. Daarom overschrijft `Plugin::afterSaveSettings()` dat en schrijft altijd alle instellingen weg, zodat een scherm dat maar een deel bewaart de rest niet wist.
+Most settings are in the control panel. You can also set them per environment in `config/seo-schema.php`, for example:
+
+```php
+<?php
+
+return [
+    'noindexOnNonProduction' => true,
+    'notFoundRetentionDays' => 60,
+    'sitemapPageSize' => 500,
+];
+```
+
+## Permissions
+
+Besides access to the plugin, you can give users permission to edit the SEO defaults, manage redirects, view and manage 404s, and view the SEO audit. Schema.org mappings, sitemap and robots.txt settings are for admins.
+
+## Support
+
+Questions or problems? Open an issue on [GitHub](https://github.com/Manonkindt/craft-seo-schema/issues) or email [hello@studiopointblack.be](mailto:hello@studiopointblack.be).
+
+Made by [Studio Point Black](https://studiopointblack.be).

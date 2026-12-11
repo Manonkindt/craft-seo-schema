@@ -1,16 +1,13 @@
-# Changelog
+# Release Notes for SEO & Schema.org
 
-## 1.0.0 - Unreleased
-- SEO field with meta, social and advanced tabs and live Google, Facebook/LinkedIn and X previews
-- Site defaults (title pattern, homepage title, fallback description and image, X handle)
-- Automatic meta tag output, hreflang alternates, noindex outside production
-- schema.org: per entry type mappings (Article, JobPosting, Recipe, Event, FAQPage, Product), editor overrides with live JSON-LD preview, site organization / local business, WebSite, WebPage and breadcrumbs
-- Redirects (exact, wildcard, regex; 301/302/307/410; to a URL or an entry), automatic redirects on URI changes, CSV import/export
-- 404 log with hits, referrer, hide/delete and one-click redirects
-- XML sitemaps per site and section, with hreflang, optional images, noindex/canonical exclusion and caching
-- robots.txt per environment, editable with Twig
-- Import from SEO Fields: field values, defaults, sitemap settings, schema mappings, robots.txt, redirects (regex converted) and open 404s, from the CP or the console
-- SEO audit: health score, issues per level, top issues and filtered page lists, based on the SEO fields and a site crawl (broken links, redirects, lang, title/H1, Open Graph, X card, canonical, alt text, mixed content, JSON-LD, orphan pages, pages missing from the sitemap)
-- Crawls run in the queue with progress, or with `php craft seo-schema/audit/crawl` from cron
-- llms.txt, IndexNow on production, site verification meta tags
-- "Show this title only" option in the SEO field
+## 1.0.0 - 2026-12-11
+- Initial release.
+- SEO field with meta, social and advanced tabs, live Google, Facebook/LinkedIn and X previews, and length meters.
+- Site defaults: title pattern, homepage title, fallback description and image, X handle, organization or local business, site verification tags.
+- Automatic output in `{{ head() }}`: title, description, robots, canonical, hreflang, Open Graph, X card and JSON-LD; noindex outside production.
+- Schema.org mappings per entry type (Article, BlogPosting, NewsArticle, JobPosting, Recipe, Event, FAQPage, Product), editor overrides with live JSON-LD, plus Organization, WebSite, WebPage and BreadcrumbList on every page.
+- Redirects (exact, wildcard, regex; 301, 302, 307, 410; to a URL or an entry), automatic redirects when URIs change, CSV import and export.
+- 404 log with hits, referrers and one-click redirects.
+- XML sitemaps per site and section with hreflang, optional images and caching; robots.txt per environment; optional llms.txt and IndexNow.
+- SEO audit with a health score, top issues and a site crawler, from the control panel or `php craft seo-schema/audit/crawl`.
+- Import from SEO Fields.

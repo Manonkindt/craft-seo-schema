@@ -135,6 +135,21 @@ class Meta extends Component
         $ogTitle = $overrides['ogTitle'] ?? ($data->ogTitle ?? ($title !== '' ? $title : $defaults->getSiteName()));
         $ogDescription = $overrides['ogDescription'] ?? $data->ogDescription ?? $description;
 
+        // Open Graph type: "article" only for pages mapped to an article type in schema.org
+        $ogType = $overrides['ogType'] ?? null;
+        if (!$ogType && $data->isHomepage()) {
+            $ogType = 'website';
+        } elseif (!$ogType) {
+            $mapping = Plugin::getInstance()->schema->getMapping($element);
+            $ogType = $mapping && in_array($mapping['type'], ['Article', 'BlogPosting', 'NewsArticle'], true) ? 'article' : 'website';
+        }
+
+        // Open Graph wants language_TERRITORY (nl_BE); a bare language ("nl") isn't valid, so leave it out
+        $locale = null;
+        if (preg_match('/^([a-z]{2,3})[-_]([a-z]{2})$/i', $site->language, $m)) {
+            $locale = strtolower($m[1]) . '_' . strtoupper($m[2]);
+        }
+
         $tags = [
             'title' => $fullTitle,
             'description' => $description,
@@ -142,10 +157,10 @@ class Meta extends Component
             'canonical' => $noindex ? null : $canonical,
             'alternates' => $noindex ? [] : $this->alternates($element),
             'og' => [
-                'type' => $element instanceof \craft\elements\Entry && !$data->isHomepage() ? 'article' : 'website',
+                'type' => $ogType,
                 'siteName' => $defaults->getSiteName(),
                 'url' => $canonical,
-                'locale' => str_replace('-', '_', $site->language),
+                'locale' => $locale,
                 'title' => $ogTitle,
                 'description' => $ogDescription,
                 'image' => $image,

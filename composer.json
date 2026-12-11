@@ -1,15 +1,36 @@
 {
     "name": "manonkindt/craft-seo-schema",
-    "description": "SEO for Craft CMS: meta and social fields with live previews, schema.org, redirects, 404 log, sitemaps and robots.txt.",
+    "description": "SEO for Craft CMS: meta and social fields with live previews, schema.org (JobPosting, Recipe, FAQ, Product…), redirects, a 404 log, XML sitemaps, robots.txt, llms.txt and an SEO audit with a site crawler.",
     "type": "craft-plugin",
-    "keywords": ["craft", "cms", "craftcms", "craft-plugin", "seo", "meta", "open graph", "schema.org"],
+    "keywords": [
+        "craft",
+        "cms",
+        "craftcms",
+        "craft-plugin",
+        "seo",
+        "meta",
+        "open graph",
+        "schema.org",
+        "json-ld",
+        "redirects",
+        "sitemap",
+        "robots.txt",
+        "seo audit"
+    ],
     "license": "proprietary",
+    "homepage": "https://studiopointblack.be",
     "authors": [
         {
-            "name": "Manon Kindt",
-            "homepage": "https://github.com/Manonkindt"
+            "name": "Studio Point Black",
+            "homepage": "https://studiopointblack.be"
         }
     ],
+    "support": {
+        "email": "hello@studiopointblack.be",
+        "issues": "https://github.com/Manonkindt/craft-seo-schema/issues",
+        "source": "https://github.com/Manonkindt/craft-seo-schema",
+        "docs": "https://github.com/Manonkindt/craft-seo-schema/blob/main/README.md"
+    },
     "require": {
         "php": "^8.2",
         "craftcms/cms": "^5.6.0"
@@ -33,8 +54,11 @@
     "extra": {
         "name": "SEO & Schema.org",
         "handle": "seo-schema",
-        "developer": "Manon Kindt",
-        "developerUrl": "https://github.com/Manonkindt",
+        "description": "Meta and social fields with live previews, schema.org, redirects, 404s, sitemaps, robots.txt and an SEO audit.",
+        "developer": "Studio Point Black",
+        "developerUrl": "https://studiopointblack.be",
+        "developerEmail": "hello@studiopointblack.be",
+        "documentationUrl": "https://github.com/Manonkindt/craft-seo-schema/blob/main/README.md",
         "class": "manonkindt\\seoschema\\Plugin",
         "schemaVersion": "1.2.0",
         "hasCpSettings": true,
