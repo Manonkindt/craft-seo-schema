@@ -1,5 +1,10 @@
 # Release Notes for SEO & Schema.org
 
+## 1.0.1 - 2026-12-12
+- New plugin icon, and an icon for the SEO item in the control panel menu.
+- The homepage now shares its homepage title (or the site name) as social title, instead of the entry title.
+- Wildcard redirects are labelled "wildcard" in the redirect list.
+
 ## 1.0.0 - 2026-12-11
 - Initial release.
 - SEO field with meta, social and advanced tabs, live Google, Facebook/LinkedIn and X previews, and length meters.

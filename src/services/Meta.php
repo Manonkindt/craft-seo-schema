@@ -132,7 +132,12 @@ class Meta extends Component
             $image = $this->imageTag($asset);
         }
 
-        $ogTitle = $overrides['ogTitle'] ?? ($data->ogTitle ?? ($title !== '' ? $title : $defaults->getSiteName()));
+        // On the homepage the entry title is usually just "Home": share the homepage title or the site name instead
+        $ogFallback = $title !== '' ? $title : $defaults->getSiteName();
+        if ($data->isHomepage() && !$data->metaTitle && !isset($overrides['title'])) {
+            $ogFallback = $defaults->homepageTitle ?: $defaults->getSiteName();
+        }
+        $ogTitle = $overrides['ogTitle'] ?? ($data->ogTitle ?? $ogFallback);
         $ogDescription = $overrides['ogDescription'] ?? $data->ogDescription ?? $description;
 
         // Open Graph type: "article" only for pages mapped to an article type in schema.org

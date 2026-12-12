@@ -82,7 +82,7 @@
                             <th>
                                 <span class="status {{ redirect.enabled ? 'enabled' : 'disabled' }}" title="{{ redirect.enabled ? 'Enabled'|t('app') : 'Disabled'|t('app') }}"></span>
                                 <a href="{{ cpUrl('seo-schema/redirects/' ~ redirect.id) }}" class="seos-url">{{ redirect.sourceUrl }}</a>
-                                {% if redirect.matchType != 'exact' %}<span class="seos-badge">{{ redirect.matchType == 'wildcard' ? '*' : 'regex' }}</span>{% endif %}
+                                {% if redirect.matchType != 'exact' %}<span class="seos-badge">{{ redirect.matchType == 'wildcard' ? 'wildcard'|t('seo-schema') : 'regex' }}</span>{% endif %}
                                 {% if redirect.automatic %}<span class="seos-badge" title="{{ 'Created automatically when the URL of an entry changed'|t('seo-schema') }}">{{ 'automatic'|t('seo-schema') }}</span>{% endif %}
                                 {% if redirect.note %}<div class="smalltext light">{{ redirect.note }}</div>{% endif %}
                             </th>

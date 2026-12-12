@@ -262,7 +262,8 @@
       }
 
       const description = this.val('metaDescription') || c.fallbackDescription || '';
-      const ogTitle = this.val('ogTitle') || title || c.siteName;
+      const ogFallback = !metaTitle && c.isHomepage ? (c.homepageTitle || c.siteName) : (title || c.siteName);
+      const ogTitle = this.val('ogTitle') || ogFallback;
       const ogDescription = this.val('ogDescription') || description;
 
       let host = '';
@@ -313,7 +314,7 @@
 
       // Placeholders follow the fallbacks
       if (this.inputs.metaTitle) this.inputs.metaTitle.placeholder = this.elementTitle();
-      if (this.inputs.ogTitle) this.inputs.ogTitle.placeholder = this.val('metaTitle') || this.elementTitle();
+      if (this.inputs.ogTitle) this.inputs.ogTitle.placeholder = v.ogTitle && !this.val('ogTitle') ? v.ogTitle : (this.val('metaTitle') || this.elementTitle());
       if (this.inputs.ogDescription) this.inputs.ogDescription.placeholder = v.description;
 
       // Meters

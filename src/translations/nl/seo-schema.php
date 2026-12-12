@@ -505,4 +505,5 @@ return [
     'X (Twitter) card missing' => 'X (Twitter)-card ontbreekt',
     '{done} of {total} pages' => '{done} van {total} pagina’s',
     '{done} of {total} pages crawled' => '{done} van {total} pagina’s gecrawld',
+    'wildcard' => 'wildcard',
 ];
